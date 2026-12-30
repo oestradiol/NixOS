@@ -5,15 +5,22 @@ let
   gitName  = userCfg.identity.git.name  or null;
   gitEmail = userCfg.identity.git.email or null;
 in {
-  imports = [ inputs.hardening.nixosModules.home-common ];
+  imports = [ inputs.hardening.nixosModules.home-common ./unity.nix ];
 
   home.username = "player";
   home.homeDirectory = "/home/player";
 
-  xdg.userDirs = {
-    enable = true;
-    createDirectories = true;
-    setSessionVariables = false;
+  xdg = {
+    userDirs = {
+      enable = true;
+      createDirectories = true;
+      setSessionVariables = false;
+    };
+    portal = {
+      enable = true;
+      extraPortals = [ pkgs.kdePackages.xdg-desktop-portal-kde ];
+      config.common.default = "*";
+    };
   };
 
   # Only configure git user.* when the framework identity is populated;
@@ -26,14 +33,13 @@ in {
   home.packages = with pkgs; [
     eza
     bat
-    mullvad-vpn
     # Flatpak packages (installed via system.services.flatpak, not home.packages)
     # These are listed here for reference; actual installation via flatpak command
     # spotify → com.spotify.Client
     # bitwarden-desktop → com.bitwarden.desktop
-    # vesktop → dev.vencord.Vesktop
     # obsidian → md.obsidian.Obsidian
     # Bubblewrapped apps (not available on Flathub)
+    (discord.override { withVencord = true; })
     vrcx
   ];
 }

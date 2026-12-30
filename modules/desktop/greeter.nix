@@ -9,6 +9,6 @@ in {
     # Stylix automatically configures greetd with regreet when
     # programs.regreet.enable = true, so we don't set a custom command.
     services.greetd.enable = true;
-    programs.regreet.enable = true;
+    services.displayManager.regreet.enable = true;
   };
 }

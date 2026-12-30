@@ -86,11 +86,6 @@
     enable = true;
     extraArgs = [ "-M" "409600,307200" "-S" "409600,307200" ];
   };
-  services.journald.extraConfig = ''
-    RuntimeMaxUse=250M
-    SystemMaxUse=250M
-    SystemKeepFree=1G
-  '';
   zramSwap = {
     enable = true;
     algorithm = "zstd";

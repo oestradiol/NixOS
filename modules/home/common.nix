@@ -7,7 +7,6 @@
 
   gtk = {
     gtk2.force = true;
-    gtk4.theme = null;
   };
 
   programs.git = {

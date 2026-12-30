@@ -53,19 +53,29 @@
 
     disableSMT = lib.mkForce false;
     usbRestrict = lib.mkForce false;
-    swappiness = lib.mkForce 150;
+    # 150 made the kernel swap out live game memory (VRChat routinely sits at
+    # 8-16GB) well before it needed to; zram already absorbs real overflow
+    # cheaply, so there's no need to swap this eagerly on a gaming profile.
+    swappiness = lib.mkForce 60;
     apparmor = lib.mkForce true;
     auditd = lib.mkForce false;
     lockRoot = lib.mkForce true;
     ptraceScope = lib.mkForce 1;
 
     kernelHardening = {
-      initOnAlloc = lib.mkForce true;
+      # Zeroing every page on allocation taxes exactly the hot path VRChat
+      # hammers (constant avatar texture/mesh alloc+free churn). Not worth it
+      # on the gaming profile.
+      initOnAlloc = lib.mkForce false;
       initOnFree = lib.mkForce false;
       slabNomerge = lib.mkForce true;
       pageAllocShuffle = lib.mkForce true;
       moduleBlacklist = lib.mkForce true;
-      pti = lib.mkForce true;
+      # PTI mitigates Meltdown, which only affects Intel CPUs. This host is
+      # AMD (see hosts/nixos/hardware-target.nix: kvm-amd) — PTI buys zero
+      # security benefit here and pays a page-table-switch cost on every
+      # syscall/interrupt, which is brutal for VR frame timing.
+      pti = lib.mkForce false;
       vsyscallNone = lib.mkForce true;
       oopsPanic = lib.mkForce false;
       moduleSigEnforce = lib.mkForce false;

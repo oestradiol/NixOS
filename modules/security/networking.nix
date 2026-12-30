@@ -36,5 +36,5 @@ in {
 
   # Mullvad app mode: enabled by default unless using self-owned WireGuard
   services.mullvad-vpn.enable = lib.mkDefault (useMullvadAppMode && !useSelfOwnedWireGuard);
-  services.mullvad-vpn.package = lib.mkIf (useMullvadAppMode && !useSelfOwnedWireGuard) pkgs.mullvad-vpn;
+  services.mullvad-vpn.gui.enable = lib.mkDefault (useMullvadAppMode && !useSelfOwnedWireGuard);
 }
