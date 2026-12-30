@@ -13,19 +13,35 @@ def summarize(path, budget):
         if not header:
             raise ValueError("missing MangoHud frame header")
         i = header.index("frametime")
+        if "elapsed" not in header:
+            raise ValueError("missing MangoHud elapsed column (nanoseconds)")
+        j = header.index("elapsed")
+        first = last = None
         times = []
         for row in rows:
             if not row:
                 continue
-            if len(row) <= i:
+            if len(row) <= max(i, j):
                 raise ValueError(f"truncated row {rows.line_num}")
             t = float(row[i])
             if not math.isfinite(t) or t <= 0:
                 raise ValueError(f"bad frame time on row {rows.line_num}")
+            stamp = int(row[j])
+            if stamp < 0 or (last is not None and stamp <= last):
+                raise ValueError(f"invalid elapsed timestamp on row {rows.line_num}")
+            if first is None:
+                first = stamp
+            last = stamp
             times.append(t)
     n = len(times)
     if n < 1000:
         raise ValueError("need at least 1000 frames for the 0.1% tail")
+    # MangoHud 0.8.4 logs elapsed ns at the end of each frame. The first
+    # frame starts before the first timestamp, so exclude it only here.
+    span_ms = (last - first) / 1_000_000
+    if not math.isclose(math.fsum(times[1:]), span_ms, rel_tol=0.02):
+        raise ValueError("frame times and elapsed time disagree by over 2%, "
+                         "check log_interval=0 and capture continuity")
     times.sort()
 
     def low(divisor):

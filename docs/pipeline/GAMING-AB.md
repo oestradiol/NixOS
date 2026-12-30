@@ -6,7 +6,9 @@ From the framework root, run these checks before activating anything.
 
 ```sh
 nix eval --impure --json --file tests/gaming-policy.nix
+nix eval --json ./templates/default#nixosConfigurations.nixos.config --apply "$(cat tests/split-gaming.nix)"
 bash tests/run.sh --layer static
+python3 -m unittest discover -s tests -p 'test_frametimes.py'
 ```
 
 The first check expects four true values. It evaluates selected options in a synthetic host. The root flake check alone only checks required files. Build the actual host from its own flake, substituting its output name for HOST. Keep any existing input overrides.
@@ -23,8 +25,11 @@ The second command applies to split hosts only. Inspect both boot entries and te
 - Check the active profile, account lock status, wheel groups, home mounts, persistence and cross-profile access using TEST-PLAN.md. Keep Steam, gamescope, WiVRn and Avahi off in paranoid.
 - On daily, read `sysctl kernel.sched_rt_runtime_us kernel.sched_rt_period_us`. Require positive runtime below period. Inspect `/proc/sys/kernel/split_lock_mitigate` where present and check kernel logs for actual split-lock warnings. Inspect cgroup cpu.max and cpu.stat before attributing anything to CPU quotas.
 - Check the active firewall using `sudo nft list ruleset` or `sudo iptables-save` and `sudo ip6tables-save`, as appropriate. Check the exact ingress interface of every UDP 5353 and TCP/UDP 9757 accept rule, ranges and trusted interfaces included. Verify discovery and connection from the intended LAN, then verify no advertisement or connection on a second controlled network. A bound socket alone cannot prove reachability. Mullvad local-network policy may independently prevent access.
-- Repeat with manual pairing and with VR disabled as described in FEATURES.md. Manual pairing keeps LAN 9757 and removes Avahi. Desktop-only should have neither VR rule, WiVRn nor the VR memlock grant. Confirm a working Steam launch in all cases. Check headset streaming and audio only if used. The split template retains the previous Steam socket setting with VR enabled. Keep WayVR running for headset comparisons. Check desktop text readability and verify the 900p file after restarting WayVR.
+- Repeat with manual pairing and with VR disabled as described in FEATURES.md. Manual pairing keeps LAN 9757 and removes Avahi. Desktop-only should have neither VR rule, WiVRn nor the VR memlock grant. Confirm a working Steam launch in all cases. Check headset streaming and audio only if used. The Steam wrapper imports OpenXR for VR but no longer sets a literal `$XDG_RUNTIME_DIR` path through `extraEnv`. If a specific title loses runtime access, check the WiVRn dashboard launch command and apply it only to that title. Keep WayVR running for headset comparisons. Check desktop text readability and verify the 900p file after restarting WayVR.
 - If a regression appears, select the previous generation in the boot menu. Revert the patch in the source and rebuild. Undo per-title launch strings, in-game settings and temporary measurement packages separately.
+
+- In the split template, run `stat -c '%a %U %G %n' /run/wrappers/bin/{gamescope,gamemoded}` on daily. Expect 750, root and gamemode. Confirm player membership with `id -nG`. Other accounts lose access to these privileged wrappers. Do not add users to gamemode solely to pass a test.
+- WiVRn's NixOS `config.enable` defaults to false. The encoder example in `config.json` does not pin the active codec. Record the negotiated codec, resolution and encoder from the headset and server for both runs. Preserve user settings during comparisons.
 
 ## Trade-offs to check
 
@@ -57,7 +62,7 @@ MANGOHUD_CONFIG="log_interval=0,output_folder=$HOME/vrc-bench" mangohud %command
 python3 scripts/frametimes.py --budget-ms 16.667 "$HOME"/vrc-bench/*.csv
 ```
 
-Use raw frame CSVs only. Lows use 1000 divided by the mean of the slowest 1% or 0.1% of frame times, rounded up to whole frames. Percentiles use nearest rank. Ten frames determine the 0.1% low at 10,000 frames. Inspect individual spikes. Presentation intervals cannot measure input-to-photon latency. Use synchronized high-speed camera measurements for that claim. For a headset also log compositor misses, reprojection, encode, transport and decode times separately.
+Use raw MangoHud 0.8.4 CSVs. The analyzer checks increasing nanosecond timestamps and rejects runs if summed intervals differ from elapsed time by more than 2%. This tolerance catches gross sampling errors. It cannot prove the game supplied every frame or that the right process was logged. Lows use 1000 divided by the mean of the slowest 1% or 0.1% of frame times, rounded up to whole frames. Percentiles use nearest rank. Ten frames determine the 0.1% low at 10,000 frames. Inspect individual spikes. Presentation intervals cannot measure input-to-photon latency. Use synchronized high-speed camera measurements for that claim. For a headset also log compositor misses, reprojection, encode, transport and decode times separately.
 
 ## Isolate the limiting resource
 
