@@ -147,9 +147,9 @@ These are deliberate design choices, not debt. Do not "simplify" them.
 
 - `lib.mkForce` in `profiles/daily.nix` is intentional — daily explicitly overrides the hardened base
 - `networking.firewall.interfaces.<iface>.allowedUDPPorts = [ 9 ]` is WoL-over-UDP compatibility (see modules/security/networking.nix:16-29)
-- `services.avahi.enable = lib.mkForce false` in modules/desktop/vr.nix is required because upstream wivrn.nix sets it without mkDefault
+- Manual WiVRn pairing forces Avahi off. Discovery limits Avahi and UDP 5353 to the declared LAN interfaces. See the [optimization constraints](docs/governance/OPTIMIZATION-PROMPT.md) and [open checks](docs/maps/AUDIT-STATUS.md).
 - `services.geoclue2.enable = lib.mkForce false` in modules/desktop/base.nix is required because Plasma 6 enables it via mkDefault
-- `templates/default/hosts/nixos/default.nix` imports `local.nix` only via lib.optional (builtins.pathExists ./local.nix) — this is the sanctioned extension point for per-install hardware quirks
+- The split template uses explicit imports in `templates/default/hosts/nixos/default.nix`. Only the workstation template optionally loads an adjacent `local.nix`. Git flakes must include imported files in the source. Keep secrets outside it.
 - `--show-trace` on every flake-* rebuild alias is debug-phase posture; drop once first fully-clean rebuild lands (HARDENING-TRACKER.md operator decision C1)
 
 ## What this repo does not claim

@@ -10,9 +10,10 @@ Read these in order:
 1. `docs/governance/PROJECT-STATE.md`
 2. `README.md`
 3. `docs/maps/AUDIT-STATUS.md`
-4. `docs/maps/README.md`
+4. `docs/maps/PROFILE-POLICY.md`
 5. `docs/pipeline/INSTALL-GUIDE.md`
 6. `docs/pipeline/TEST-PLAN.md`
+7. For security and gaming work, follow `docs/governance/OPTIMIZATION-PROMPT.md`.
 
 If the task also edits a consuming configuration or another repo, open that
 project's own entry surface from its root before changing it. Do not infer

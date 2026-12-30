@@ -39,7 +39,7 @@ This file is the canonical source index.
 - keep staged WireGuard claims limited until real-world validation is done
 
 ## Governance maps
-- policy/navigation layer: `docs/maps/README.md`
+- policy/navigation layer: `docs/maps/PROFILE-POLICY.md`
 - profile model and policy rules: `docs/maps/PROFILE-POLICY.md`
 - knob tracker: `docs/maps/HARDENING-TRACKER.md`
 - source coverage matrix: `docs/maps/SOURCE-COVERAGE.md`

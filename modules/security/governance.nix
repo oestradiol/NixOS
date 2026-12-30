@@ -1,5 +1,15 @@
 { config, lib, ... }:
 let
+  fw = config.networking.firewall;
+  vr = config.myOS.vr;
+  includes = port: ports: ranges:
+    builtins.elem port ports || lib.any (r: r.from <= port && port <= r.to) ranges;
+  mdns = rule: includes 5353 rule.allowedUDPPorts rule.allowedUDPPortRanges;
+  stream = rule:
+    includes 9757 rule.allowedTCPPorts rule.allowedTCPPortRanges
+    || includes 9757 rule.allowedUDPPorts rule.allowedUDPPortRanges;
+  onLan = name: builtins.elem name vr.lanInterfaces;
+
   persistRoot = config.myOS.persistence.root;
   sec = config.myOS.security;
 
@@ -193,6 +203,22 @@ in {
         networking.nftables.enable must be true. Check the coupling between
         modules/security/networking.nix and modules/security/wireguard.nix.
       '';
+    }
+    {
+      # Check the merged port options, including ranges contributed by other modules.
+      # The self-owned WireGuard ruleset has a separate packet filter.
+      assertion = !config.services.wivrn.enable || !fw.enable || (
+        !config.services.wivrn.openFirewall && !(stream fw) && !(mdns fw)
+        && lib.all (name: name != "default" && builtins.match "[a-zA-Z0-9_.-]+" name != null)
+          vr.lanInterfaces
+        && lib.all (name: name == "lo" || (vr.lanDiscovery.enable && onLan name)) fw.trustedInterfaces
+        && lib.all (name:
+          let rule = fw.interfaces.${name}; in
+          (onLan name || !(stream rule))
+          && ((onLan name && vr.lanDiscovery.enable) || !(mdns rule))
+        ) (builtins.attrNames fw.interfaces)
+      );
+      message = "WiVRn firewall requires literal LAN interfaces, no other trusted links, LAN-only 9757 and discovery-only LAN UDP 5353.";
     }
     {
       # Daily permits Avahi only for LAN-scoped WiVRn discovery.

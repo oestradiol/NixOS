@@ -170,7 +170,7 @@ Current support boundary:
 - `docs/pipeline/POST-STABILITY.md`
 
 ### Operator-local (gitignored)
-- `templates/default/hosts/nixos/local.nix` — per-install hardware quirks, conditionally imported by `hosts/nixos/default.nix`; never tracked
+- Keep private notes outside imported modules. The split host has no automatic local override. The workstation template optionally imports `local.nix`, which is distinct from the ignored `*.local.nix` pattern.
 - `LOCAL-NOTES.md` (if the operator creates it) — personal notes that must not be published; gitignored
 - `switch.log` — transient nixos-rebuild artefact; gitignored
 

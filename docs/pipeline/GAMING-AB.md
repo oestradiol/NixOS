@@ -11,7 +11,11 @@ bash tests/run.sh --layer static
 python3 -m unittest discover -s tests -p 'test_frametimes.py'
 ```
 
-The first check expects four true values. It evaluates selected options in a synthetic host. The root flake check alone only checks required files. Build the actual host from its own flake, substituting its output name for HOST. Keep any existing input overrides.
+The first check expects four valid profiles and six rejected overrides, all reported as true. It evaluates selected options in a synthetic host. The second checks both split system derivations, inactive account locks, Nix trust, wrapper access and the player drop-in. Also evaluate the standalone template against the checkout with `nix eval --no-write-lock-file --override-input hardening "path:$PWD" ./templates/workstation#nixosConfigurations.workstation.config.system.build.toplevel.drvPath`.
+
+The WiVRn assertion checks merged NixOS firewall ports, ranges and trusted interfaces. A trusted non-loopback interface can bypass port restrictions, so only declared LAN links with discovery enabled may be trusted when WiVRn runs. Prefer specific ports. Consumers with other trusted links must review those grants before upgrading. Custom nftables rules, including the separate WireGuard path, need independent inspection.
+
+The root flake check alone only checks required files. Build the actual host from its own flake, substituting its output name for HOST. Keep any existing input overrides.
 
 ```sh
 nix build --no-link --no-write-lock-file '.#nixosConfigurations.HOST.config.system.build.toplevel'
@@ -68,6 +72,6 @@ Use raw MangoHud 0.8.4 CSVs. The analyzer checks increasing nanosecond timestamp
 
 - On NVIDIA try `nvidia-smi dmon -s pucmt -d 1` during matched runs. Unsupported counters are unknown. Compare framebuffer use, PCIe traffic, clocks, temperatures and utilization with stutters. Check `vmstat 1`, `swapon --show`, `zramctl` and memory pressure in /proc/pressure/memory. System swap cannot add VRAM. One-second samples miss short events and traffic alone cannot identify evictions.
 - For DXVK only, a separate diagnostic run with `DXVK_HUD=devinfo,frametimes,memory,compiler %command%` distinguishes compilation activity from steady pressure. Confirm the backend first. D3D12 uses VKD3D-Proton. Avoid stacking overlays or changing synchronization and shader settings together.
-- Compare current MSAA to 2x then off. Separately compare mirror resolution to Half. If crowd arrivals dominate, try minimum displayed rank Medium, then separately a maximum shown count of six. Record friend exemptions. Culling hides renderers without guaranteeing asset eviction. Rejoin for load-policy comparisons. Try the 300 MB uncompressed avatar ceiling separately. It is a per-avatar size filter, not a graphics memory quota. Restore visibility if social interaction suffers.
+- Compare current MSAA to 2x then off. Separately compare mirror resolution to Half. If crowd arrivals dominate, try minimum displayed rank Medium, then separately a maximum shown count of six. Test a 10–15 m distance separately and record friend exemptions. Compare Low and Medium quality in separate runs. Culling hides renderers without guaranteeing asset eviction. Rejoin for load-policy comparisons. Try the 300 MB uncompressed avatar ceiling separately. It is a per-avatar size filter, not a graphics memory quota. Restore visibility if social interaction suffers.
 - If GPU-bound in desktop mode, compare native output to lower internal resolution, then compare nested Gamescope at matched resolution. Keep refresh, cap and VSync fixed. Evaluate image quality and latency. Compare GameMode on and off separately, checking governor, temperature and sustained clocks. In headset mode test the runtime's render scale independently of the desktop spectator window.
 - Retain changes only when repeated gains exceed run variation without unacceptable security, latency, stability, audio, thermal or social costs. No benchmark result is bundled with this procedure.

@@ -2,6 +2,10 @@
 p:
 let
   d = p.specialisation.daily.configuration;
+  baseline = c:
+    c.nix.settings.sandbox == true && c.nix.settings.require-sigs
+    && builtins.all (user: user == "root") c.nix.settings.trusted-users
+    && c.networking.firewall.enable && c.networking.firewall.trustedInterfaces == [ "lo" ];
   wrappers = [ "gamemoded" "gamescope" ];
   restricted = name:
     let w = d.security.wrappers.${name}; in
@@ -10,6 +14,8 @@ let
   inGroup = user: builtins.elem "gamemode" d.users.users.${user}.extraGroups;
   file = d.home-manager.users.player.xdg.configFile."wayvr/conf.d/zzz-player-vram.yaml";
 in
+assert baseline p && baseline d;
+assert p.users.users.player.hashedPassword == "!" && d.users.users.ghost.hashedPassword == "!";
 assert p.myOS.profile == "paranoid" && d.myOS.profile == "daily";
 assert !(p.home-manager.users ? player) && !(d.home-manager.users ? ghost);
 assert builtins.all (name: !(builtins.hasAttr name p.security.wrappers)) wrappers;

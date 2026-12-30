@@ -79,7 +79,6 @@
           # System posture (only `daily` is active in this template).
           myOS.profile = "daily";
           myOS.gpu     = "nvidia";
-          myOS.autoUpdate.enable = false;
           myOS.host.hostName = "workstation";
           myOS.host.timeZone = "Etc/UTC";
 

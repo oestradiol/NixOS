@@ -67,7 +67,7 @@ Supported topology:
 
 Options:
 - **Keep defaults**: Zero storage configuration needed
-- **Custom labels**: Override via `myOS.storage.*` in `local.nix`
+- **Custom labels** — Override `myOS.storage.*` in an imported host module included in the flake source.
 - **Custom layout**: Set `myOS.storage.enable = false`, provide your own `fileSystems`
 
 ### 5. User Model Planning

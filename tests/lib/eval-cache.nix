@@ -264,6 +264,8 @@ perUserEntries //
     (l: l.item == "memlock" && l.value == "unlimited") cfg.security.pam.loginLimits));
   "vr.publishDisabled" = try cfg.services.avahi.settings.publish.disable-publishing;
   "vr.userPublishDisabled" = try cfg.services.avahi.settings.publish.disable-user-service-publishing;
+  "vr.scopeViolation" = try (lib.any
+    (a: !a.assertion && lib.hasPrefix "WiVRn firewall" a.message) cfg.assertions);
   "vr.interfacePorts" = try (lib.mapAttrs (_: rule: {
     inherit (rule) allowedTCPPorts allowedUDPPorts;
   }) cfg.networking.firewall.interfaces);

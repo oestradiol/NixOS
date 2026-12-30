@@ -20,6 +20,7 @@ let
         && (has 5353 r.allowedUDPPorts == (discover && local));
       sys = val "boot.kernel.sysctl";
     in
+    assert !(val "vr.scopeViolation");
     assert val "programs.steam.enable" == steam;
     assert val "programs.gamescope.enable" == gamescope;
     assert !(val "gaming.globalWsi");
@@ -43,7 +44,22 @@ let
     assert !(builtins.elem (sys."kernel.sched_rt_runtime_us" or null) [ (-1) "-1" ]);
     assert !(builtins.elem (sys."kernel.split_lock_mitigate" or null) [ 0 "0" false ]);
     true;
+  rejected = overrides: assert get (daily overrides) "vr.scopeViolation"; true;
 in {
+  globalRange = rejected { networking.firewall.allowedUDPPortRanges = [{ from = 5300; to = 5400; }]; };
+  outsideStream = rejected { networking.firewall.interfaces.wan0.allowedTCPPortRanges = [{ from = 9757; to = 9757; }]; };
+  outsideDiscovery = rejected { networking.firewall.interfaces.wan0.allowedUDPPorts = [ 5353 ]; };
+  trustedLink = rejected { networking.firewall.trustedInterfaces = [ "wan0" ]; };
+  manualTrust = rejected {
+    myOS.vr.lanDiscovery.enable = false;
+    myOS.vr.lanInterfaces = [ "lan0" ];
+    networking.firewall.trustedInterfaces = [ "lan0" ];
+  };
+  manualLeak = rejected {
+    myOS.vr.lanDiscovery.enable = false;
+    myOS.vr.lanInterfaces = [ "lan0" ];
+    networking.firewall.interfaces.lan0.allowedUDPPorts = [ 5353 ];
+  };
   desktop = check { vr = false; discover = false; overrides.myOS.gaming.vr.enable = false; };
   manual = check { vr = true; discover = false; overrides.myOS.vr.lanDiscovery.enable = false; };
   standalone = check {

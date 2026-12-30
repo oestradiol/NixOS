@@ -22,7 +22,7 @@ Canonical audit surface: what has been checked, what is only statically verified
 | daily Firefox enterprise-policy path | implemented | static review | `modules/security/browser.nix`, `docs/governance/PROJECT-STATE.md`, `docs/pipeline/TEST-PLAN.md` | normal Firefox path, not arkenfox-managed |
 | paranoid `safe-firefox` arkenfox-derived baseline | implemented | static review | `modules/security/browser.nix`, `modules/security/arkenfox/user.js`, `docs/governance/PROJECT-STATE.md`, `docs/pipeline/TEST-PLAN.md` | wrapper + vendored arkenfox + repo overrides |
 | Tor Browser / Mullvad Browser wrapper path | implemented+manual | static review | `modules/security/browser.nix`, `docs/pipeline/TEST-PLAN.md`, `docs/pipeline/POST-STABILITY.md` | upstream browser model kept; wrapper compatibility still needs runtime trials |
-| daily app wrappers (e.g., safe-Electron-app) | implemented+manual | static review | `modules/security/sandboxed-apps.nix`, `docs/pipeline/TEST-PLAN.md`, `docs/pipeline/RECOVERY.md` | functionality must be proven on target desktop; template-specific apps configured in templates/ |
+| daily Electron wrappers | deferred | source inspection | `modules/security/sandboxed-apps.nix` | The shared constructor exists. This module installs no apps pending crash resolution. Check any template-specific wrapper separately. |
 | staged self-owned WireGuard path | implemented | static review | `modules/security/wireguard.nix`, `modules/security/networking.nix`, `docs/pipeline/INSTALL-GUIDE.md`, `docs/pipeline/TEST-PLAN.md` | present in repo, off by default |
 | paranoid audit subsystem | implemented | static review | `modules/security/base.nix`, `profiles/paranoid.nix`, `docs/pipeline/TEST-PLAN.md`, `docs/pipeline/RECOVERY.md` | `security.audit` + `auditd` are baseline on paranoid |
 | repo custom audit rules | deferred | static review | `modules/security/base.nix`, `modules/core/options.nix`, `docs/pipeline/POST-STABILITY.md`, `docs/pipeline/TEST-PLAN.md` | intentionally defaulted off pending upstream fix and live revalidation |
@@ -40,7 +40,29 @@ Canonical audit surface: what has been checked, what is only statically verified
 - Flatpak is treated here as a containment layer for relatively trusted GUI apps, not as the sandbox for hostile software
 - same-kernel wrappers are not described here as VM-equivalent isolation
 
-Reference set index: `REFERENCES.md`
+See [references](../governance/REFERENCES.md) and the [continuation prompt](../governance/OPTIMIZATION-PROMPT.md).
+
+## Security and gaming review
+
+The cumulative review starts at `10a6d2e`. Implementation and target verification have separate completion criteria.
+
+- [x] `6b4aa2a` removed the obsolete initrd switch and checked TPM2 support directly. TPM enrollment remains staged.
+- [x] `9b36c8f` scoped the 900p WayVR drop-in to the VR-enabled player.
+- [x] `714b567` removed blanket scheduler overrides, narrowed memlock, separated discovery from pairing and scoped Gamescope and OpenXR integration.
+- [x] `6e95803` restricted privileged split-host wrappers and removed the literal Steam socket override.
+- [x] `9521f09` added elapsed-time checks for frame logs. Synthetic tests establish analyzer behavior only.
+- [x] Follow-up review repaired standalone evaluation and added checks for merged firewall rules, account locking and daemon trust. The synthetic fixture cannot prove deployed policy.
+
+### Open acceptance checks
+
+Use [GAMING-AB](../pipeline/GAMING-AB.md) for commands, comparisons and rollback. Keep private locks and diagnostic traces local. Record the tested revision and residual uncertainty when closing each item.
+
+- [ ] Compare consumer inputs and local overrides with the reviewed source. Build both complete systems, inspect activation, boot both profiles and exercise recovery. Check persistent homes, authentication, application isolation, Nix daemon settings and wrapper permissions after login.
+- [ ] Verify both address families and alternate filters on the target, including manual pairing, discovery, VR disabled and a second interface. Check actual Steam OpenXR connectivity, Gamescope layer loading and direct launches.
+- [ ] Measure WiVRn and compositor thread scheduling, locked memory, audio dropouts and starvation. Test whether narrower limits suffice before changing realtime group grants. Check split-lock events and quota throttling. Preserve mitigations, SLUB debugging and page poisoning pending isolated evidence and explicit risk review.
+- [ ] Compare desktop and headset runs separately. Check WayVR file precedence after restart, readability and 900p stability. Prior lower-resolution recovery predates these commits. Correlate allocation failures, VRAM, PCIe transfers, RAM pressure, reclaim and ZRAM activity. Preserve current swap policy until repeated evidence warrants a change.
+- [ ] Check KWin repaint in VRCX, Anki and Firefox with WiVRn disconnected too. Test Spectacle window creation, capture and crash logs separately. Keep the working Discord preference user-owned. Compare CPU, video sharing and Steam WebHelper costs without forcing global acceleration flags.
+- [ ] Confirm active Proton, synchronization and graphics backend. Separate shader compilation from warm runs, avatar arrivals from mirror cost, and WiVRn encode from transport and compositor stalls. Compare GameMode and Gamescope independently. Report valid frame lows, tail times, misses and measured latency with uncertainty. No FPS or freeze-resolution claim is established.
 
 ## Runtime backlog
 Still needs target-machine validation:

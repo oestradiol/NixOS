@@ -18,36 +18,36 @@ if systemctl --user cat wivrn.service >/dev/null 2>&1; then
   state=$(systemctl --user is-active wivrn.service 2>&1 || true)
   case "$state" in
     active) pass "wivrn.service active" ;;
-    inactive|failed) warn "wivrn.service state: $state (may be on-demand)" ;;
+    inactive) info "wivrn.service idle, retry while streaming" ;;
+    failed) fail "wivrn.service failed" ;;
     *) info "wivrn.service state: $state" ;;
   esac
 else
   fail "wivrn.service unit missing"
 fi
 
-describe "wivrn listening port (UDP 9757 by default)"
-# WiVRn opens firewall via openFirewall=true. Check nftables for the port.
-if [[ "$(id -u)" -eq 0 ]] || sudo -n true 2>/dev/null; then
-  if sudo -n nft list ruleset 2>/dev/null | grep -qE 'udp.*(9757|wivrn)'; then
-    pass "nftables mentions wivrn/9757"
+describe "WiVRn unit and running server limits"
+# The user manager can impose a lower ceiling than the requested unit values.
+if limits=$(systemctl --user show wivrn.service -p LimitRTPRIO -p LimitMEMLOCK -p MainPID); then
+  info "$limits"
+  pid=$(sed -n 's/^MainPID=//p' <<<"$limits")
+  if [[ $pid =~ ^[1-9][0-9]*$ && -r /proc/$pid/limits ]]; then
+    if observed=$(LC_ALL=C grep -E '^Max (locked memory|realtime priority)' "/proc/$pid/limits"); then
+      info "$observed"
+    else
+      warn "could not read live WiVRn limits"
+    fi
   else
-    warn "could not locate wivrn port in nftables rules (may use dynamic port)"
+    info "no readable server process limits"
   fi
-fi
-
-describe "realtime-priority constraints for VR"
-# security.pam.loginLimits must grant memlock=unlimited and @realtime rtprio.
-limits=/etc/security/limits.conf
-if [[ -r $limits ]]; then
-  if grep -q 'memlock.*unlimited' "$limits"; then pass "memlock unlimited in limits.conf"; else warn "memlock=unlimited not in limits.conf"; fi
-  if grep -q '@realtime.*rtprio.*99' "$limits"; then pass "@realtime rtprio=99 in limits.conf"; else warn "@realtime rtprio=99 not in limits.conf"; fi
-fi
-
-describe "user wivrn unit has RT priority overrides"
-if systemctl --user cat wivrn.service 2>/dev/null | grep -qE 'LimitRTPRIO=99'; then
-  pass "user wivrn.service has LimitRTPRIO=99"
 else
-  info "user wivrn.service override not observable (may need user scope)"
+  warn "WiVRn user manager properties unavailable"
+fi
+
+# A socket does not establish reachability. Check both filters and a second
+# network as described in docs/pipeline/GAMING-AB.md.
+if command -v ss >/dev/null && sockets=$(ss -H -lnut 'sport = :9757'); then
+  info "${sockets:-no socket on port 9757 at sample time}"
 fi
 
 describe "wayvr (overlay) shipped as part of gaming stack"

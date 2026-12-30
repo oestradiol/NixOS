@@ -115,7 +115,9 @@ Use this checklist to validate your installation. Mark items as you complete the
 - [X] any other baseline-critical Flatpak app is listed explicitly and tested explicitly
 - [X] Steam works
 - [N/A] controllers work (no controller hardware detected)
-- [N/A] VR path works if VR is part of the first stable baseline for this machine (wivrn requires avahi for auto-discovery; with lanDiscovery.enable=false, headset must connect by IP manually - service fails without avahi, which is expected design)
+- [ ] Run the [daily gaming checks](GAMING-AB.md) for desktop and headset independently. Confirm WayVR at 900p, Steam launch and clean shutdown.
+- [ ] Confirm discovery on the declared LAN only. With discovery off, pair by IP without Avahi. Treat a failed WiVRn unit as a regression. Verify blocked access on another controlled interface.
+- [ ] Boot paranoid and confirm absence of gaming services, privileged gaming wrappers and player access. Track remaining work in [audit status](../maps/AUDIT-STATUS.md).
 - [X] `fwupdmgr get-devices` works
 
 ## 6. Recovery and operator-proof baseline (can test now)
@@ -157,7 +159,7 @@ Use this checklist to validate your installation. Mark items as you complete the
 - [ ] no unexpected AppArmor denial loop blocks login or wrapped-browser launch
 
 ## 10. Bubblewrap verification
-For at least one browser wrapper and one daily app wrapper, confirm:
+For at least one browser wrapper and any enabled application wrapper, confirm the following. Mark deferred wrappers untested.
 - [ ] no broad home bind
 - [ ] no broad `/var` bind
 - [ ] private runtime dir is used
