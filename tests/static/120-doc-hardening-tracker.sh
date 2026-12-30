@@ -3,9 +3,6 @@
 # We take the most important knob/state pairs and verify.
 source "${BASH_SOURCE%/*}/../lib/common.sh"
 
-require_cmd nix || exit 0
-_tc_ensure_jq || { skip "jq unavailable"; exit 0; }
-
 ht="$REPO_ROOT/docs/maps/HARDENING-TRACKER.md"
 assert_file "$ht"
 
@@ -31,7 +28,8 @@ claim "stock kernel packages" "baseline"
 claim "\`linux-hardened\` kernel" "absent"
 claim "\`randomize_kstack_offset=on\`" "baseline"
 claim "\`debugfs=off\`" "baseline"
-claim "\`init_on_alloc=1\`" "baseline"
+claim "\`init_on_alloc=1\`" "daily-softened"
+claim "\`pti=on\`" "daily-softened"
 claim "\`init_on_free=1\`" "daily-softened"
 claim "\`nosmt=force\`" "daily-softened"
 claim "\`usbcore.authorized_default=2\`" "daily-softened"
@@ -57,6 +55,9 @@ claim "repo custom audit rules" "staged"
 claim "AIDE" "baseline"
 claim "ClamAV" "baseline"
 claim "AppArmor framework enablement" "baseline"
+
+require_cmd nix || exit 0
+_tc_ensure_jq || { skip "jq unavailable"; exit 0; }
 
 describe "every staged knob in HARDENING-TRACKER is actually off in config"
 # Pull staged rows and verify the corresponding nix attr is false/absent.

@@ -50,7 +50,7 @@ eq_sysctl "vm.watermark_boost_factor"             "0" "0" "zram: watermark_boost
 describe "sysctl profile-sensitive"
 eq_sysctl "kernel.io_uring_disabled"              "2" "1" "io_uring_disabled (paranoid=2, daily=1)"
 eq_sysctl "kernel.yama.ptrace_scope"              "2" "1" "ptrace_scope (paranoid=2, daily=1)"
-eq_sysctl "vm.swappiness"                         "180" "150" "swappiness (paranoid=180, daily=150)"
+eq_sysctl "vm.swappiness"                         "180" "60" "swappiness (paranoid=180, daily=60)"
 
 describe "privacy.nix sysctls"
 eq_sysctl "net.ipv4.tcp_timestamps"               "0" "1" "tcp_timestamps (paranoid=off, daily=on)"

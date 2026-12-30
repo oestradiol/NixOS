@@ -37,12 +37,12 @@ Status values:
 | `debugfs=off` | baseline | keep | `modules/core/boot.nix` | reduce kernel attack/debug surface |
 | `slub_debug=FZP` + `page_poison=1` | baseline | keep | `modules/core/boot.nix` | memory-corruption detection posture |
 | `slab_nomerge` | baseline | keep | `profiles/paranoid.nix`, `profiles/daily.nix`, `modules/core/boot.nix` | low-risk hardening |
-| `init_on_alloc=1` | baseline | keep | `profiles/*`, `modules/core/boot.nix` | hardening at acceptable cost |
+| `init_on_alloc=1` | daily-softened | paranoid forces on, daily uses kernel policy | `profiles/*`, `modules/security/kernel-hardening.nix` | verify effective state after boot |
 | `init_on_free=1` | daily-softened | keep paranoid-only | `profiles/paranoid.nix`, `profiles/daily.nix` | performance/compatibility tradeoff |
 | `page_alloc.shuffle=1` | baseline | keep | `profiles/*`, `modules/core/boot.nix`, `modules/security/governance.nix` | low-cost hardening |
 | `nosmt=force` | daily-softened | keep paranoid-only | `profiles/paranoid.nix`, `profiles/daily.nix`, `modules/security/governance.nix` | strong hardening but daily usability/perf cost |
 | `usbcore.authorized_default=2` | daily-softened | keep paranoid-only | `profiles/paranoid.nix`, `profiles/daily.nix`, `modules/security/governance.nix` | physical-device friction accepted only on paranoid |
-| `pti=on` | baseline | keep | `profiles/*`, `modules/core/boot.nix` | speculative-execution mitigation |
+| `pti=on` | daily-softened | paranoid forces on, daily uses kernel policy | `profiles/*`, `modules/security/kernel-hardening.nix` | verify effective state after boot |
 | `vsyscall=none` | baseline | keep | `profiles/*`, `modules/core/boot.nix` | shrink legacy attack surface |
 | `oops=panic` | staged | keep off for now | `profiles/*`, `modules/core/boot.nix` | stronger reaction but higher availability risk |
 | `module.sig_enforce=1` | staged | keep off for now | `profiles/*`, `modules/core/boot.nix` | good hardening, but runtime/driver friction risk |
@@ -121,8 +121,8 @@ Status values:
 | knob | state | current policy | code/docs | rationale |
 |---|---|---|---|---|
 | `services.avahi` on paranoid | baseline (off) | keep off | `modules/security/governance.nix`, `modules/desktop/vr.nix` | paranoid doesn't import VR; no mDNS use case; identity beacon |
-| `services.avahi` on daily | daily-softened (opt-in) | off unless operator enables `myOS.vr.lanDiscovery` | `modules/desktop/vr.nix`, `modules/core/options.nix` | upstream `wivrn.nix` forces avahi without mkDefault; we gate behind a knob |
-| `myOS.vr.lanDiscovery.enable` | baseline (false) | keep default off | `modules/core/options.nix`, `modules/desktop/vr.nix` | connect headset by manual IP; avoid mDNS broadcast |
+| `services.avahi` on daily | daily-softened | follows VR by default, can be disabled | `modules/desktop/vr.nix` | UDP 5353 limited to declared LAN interfaces |
+| `myOS.vr.lanDiscovery.enable` | baseline (false) | daily defaults to VR setting | `profiles/daily.nix` | disable for manual pairing |
 | `myOS.vr.lanInterfaces` scope | baseline | enforce non-empty when lanDiscovery on | `modules/security/governance.nix`, `tests/static/150-avahi-governance.sh` | prevents avahi broadcast on VPN/bluetooth/guest interfaces when ever enabled |
 | WiVRn `openFirewall = true` (upstream) | suppressed | keep off; per-interface rules instead | `modules/desktop/vr.nix`, `tests/static/140-firewall-surface.sh` | upstream opens TCP/UDP 9757 on every interface; we bind to `myOS.vr.lanInterfaces` only |
 | `services.geoclue2` (Plasma 6 default) | removed | keep off | `modules/desktop/plasma.nix`, `modules/security/governance.nix` | Wi-Fi BSSID queries to Mozilla Location Service = identity beacon; not referenced by any declared feature |

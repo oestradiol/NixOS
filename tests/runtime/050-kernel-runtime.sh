@@ -14,9 +14,7 @@ for t in \
     page_poison=1 \
     hash_pointers=always \
     slab_nomerge \
-    init_on_alloc=1 \
     page_alloc.shuffle=1 \
-    pti=on \
     vsyscall=none \
     nvidia_drm.modeset=1; do
   assert_kernel_param "$t"
@@ -24,11 +22,11 @@ done
 
 describe "profile-specific kernel params"
 if [[ "$profile" == "paranoid" ]]; then
-  for t in init_on_free=1 nosmt=force usbcore.authorized_default=2; do
+  for t in init_on_free=1 init_on_alloc=1 pti=on nosmt=force usbcore.authorized_default=2; do
     assert_kernel_param "$t"
   done
 else
-  for t in init_on_free=1 nosmt=force usbcore.authorized_default=2; do
+  for t in init_on_free=1 init_on_alloc=1 pti=on nosmt=force usbcore.authorized_default=2; do
     assert_kernel_param_absent "$t"
   done
 fi
@@ -89,7 +87,7 @@ if [[ "$profile" == "paranoid" ]]; then
 else
   assert_sysctl "kernel.io_uring_disabled" "1"
   assert_sysctl "kernel.yama.ptrace_scope" "1"
-  assert_sysctl "vm.swappiness"            "150"
+  assert_sysctl "vm.swappiness"            "60"
   assert_sysctl "net.ipv4.tcp_timestamps"  "1"
 fi
 

@@ -19,7 +19,7 @@
   # VR mDNS/avahi: broadcast WiVRn on the primary LAN so headsets auto-discover
   # the host. Disabled by default for privacy; the daily profile opts in because
   # VR without auto-discovery is a papercut every session.
-  myOS.vr.lanDiscovery.enable = lib.mkForce true;
+  myOS.vr.lanDiscovery.enable = lib.mkDefault config.myOS.gaming.vr.enable;
 
   myOS.storage.swap.enable = lib.mkForce true;
 
@@ -63,18 +63,13 @@
     ptraceScope = lib.mkForce 1;
 
     kernelHardening = {
-      # Zeroing every page on allocation taxes exactly the hot path VRChat
-      # hammers (constant avatar texture/mesh alloc+free churn). Not worth it
-      # on the gaming profile.
+      # Daily omits explicit init/pti flags. Kernel defaults, CPU features
+      # and page poisoning determine actual behaviour after boot.
       initOnAlloc = lib.mkForce false;
       initOnFree = lib.mkForce false;
       slabNomerge = lib.mkForce true;
       pageAllocShuffle = lib.mkForce true;
       moduleBlacklist = lib.mkForce true;
-      # PTI mitigates Meltdown, which only affects Intel CPUs. This host is
-      # AMD (see hosts/nixos/hardware-target.nix: kvm-amd) — PTI buys zero
-      # security benefit here and pays a page-table-switch cost on every
-      # syscall/interrupt, which is brutal for VR frame timing.
       pti = lib.mkForce false;
       vsyscallNone = lib.mkForce true;
       oopsPanic = lib.mkForce false;

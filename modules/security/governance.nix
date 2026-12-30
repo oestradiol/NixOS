@@ -195,13 +195,20 @@ in {
       '';
     }
     {
-      # WiVRn advertises via mDNS/avahi when enabled. Hardened posture does not
-      # import desktop/vr.nix, but relaxed posture must never broadcast
-      # unless the operator explicitly opted in.
-      assertion = !isRelaxedPosture || config.myOS.vr.lanDiscovery.enable || !config.services.avahi.enable;
+      # Daily permits Avahi only for LAN-scoped WiVRn discovery.
+      assertion = !isRelaxedPosture || !config.services.avahi.enable || (
+        config.services.wivrn.enable && config.myOS.vr.lanDiscovery.enable
+        && !config.services.avahi.openFirewall
+        && !(builtins.elem 5353 config.networking.firewall.allowedUDPPorts)
+        && config.services.avahi.settings.server.allow-interfaces != null
+        && config.services.avahi.settings.server.allow-interfaces != [ ]
+        && lib.all (iface: builtins.elem iface config.myOS.vr.lanInterfaces)
+          config.services.avahi.settings.server.allow-interfaces
+      );
       message = ''
         Governance invariant: relaxed posture must not enable avahi unless
-        myOS.vr.lanDiscovery.enable = true. Upstream nixpkgs wivrn.nix hard-sets
+        WiVRn discovery is enabled with LAN-only interfaces and no global
+        UDP 5353 rule. Upstream nixpkgs wivrn.nix hard-sets
         services.avahi.enable; the override in modules/desktop/vr.nix depends on
         myOS.vr.lanDiscovery — if you ever see this message, a new module is
         forcing avahi on without going through the knob.

@@ -44,7 +44,7 @@ eq 'myOS.security.kernelHardening.disableIcmpEcho' 'true' 'false' "disableIcmpEc
 eq 'myOS.security.kernelHardening.ioUring' '2' '1' "ioUring: paranoid=2, daily=1"
 
 describe "memory / swap posture"
-eq 'myOS.security.swappiness' '180' '150' "swappiness: paranoid=180, daily=150"
+eq 'myOS.security.swappiness' '180' '60' "swappiness: paranoid=180, daily=60"
 eq 'myOS.security.hardenedMemory.enable' 'false' 'false' "hardenedMemory off on both (staged)"
 
 describe "profile-invariant shared base"

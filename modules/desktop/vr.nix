@@ -8,11 +8,11 @@ let
   wivrnPort = 9757;
   perIfaceFirewall = lib.genAttrs lanIfaces (_: {
     allowedTCPPorts = [ wivrnPort ];
-    allowedUDPPorts = [ wivrnPort ];
+    allowedUDPPorts = [ wivrnPort ] ++ lib.optional vr.lanDiscovery.enable 5353;
   });
 in {
   options.myOS.vr = {
-    # WiVRn's upstream nixpkgs module hard-enables services.avahi + publish.userServices
+    # WiVRn's upstream nixpkgs module enables Avahi and service publishing
     # without mkDefault, which would broadcast mDNS service records on every reachable
     # LAN. This knob gates that behaviour so the daily profile only broadcasts when
     # explicitly opted in. When OFF (default): connect the headset by typing the host's
@@ -44,14 +44,14 @@ in {
   # knob is declared in modules/desktop/gaming.nix and defaults to
   # config.myOS.gaming.enable, so paranoid (gaming off) stays clean
   # while daily (gaming on) lights up wivrn + avahi policy.
-  config = lib.mkIf config.myOS.gaming.vr.enable {
+  config = lib.mkIf (config.myOS.gaming.enable && config.myOS.gaming.vr.enable) {
     users.groups.realtime = {};
 
     security.pam.loginLimits = [
-      # VR Compositor locks memory pages.
-      # Without unlimited memlock, this fails with EPERM.
-      { domain = "@users"; type = "soft"; item = "memlock"; value = "unlimited"; }
-      { domain = "@users"; type = "hard"; item = "memlock"; value = "unlimited"; }
+      # Keep the existing limit for VR accounts only. The reference player
+      # already belongs to realtime for compositor scheduling.
+      { domain = "@realtime"; type = "soft"; item = "memlock"; value = "unlimited"; }
+      { domain = "@realtime"; type = "hard"; item = "memlock"; value = "unlimited"; }
       # Realtime priority perms
       { domain = "@realtime"; type = "soft"; item = "rtprio"; value = "99"; }
     ];
@@ -60,6 +60,8 @@ in {
     services.wivrn = {
       enable = true;
       autoStart = true;
+      steam.enable = config.myOS.gaming.steam.enable;
+      extraServerFlags = lib.optional (!vr.lanDiscovery.enable) "--no-publish-service";
       openFirewall = false;  # see `networking.firewall.interfaces` below
       package = (pkgs.wivrn.override { cudaSupport = config.myOS.gpu == "nvidia"; });
       config.json = {
@@ -83,34 +85,22 @@ in {
       };
     };
 
-    # ── mDNS/avahi policy ─────────────────────────────────────────
-    # Upstream nixpkgs `wivrn.nix` hard-sets services.avahi.enable + publish.userServices
-    # = true without mkDefault. Without the overrides below, every WiVRn-enabled host
-    # broadcasts "I am a VR server" on all LANs it can reach — an identity beacon that
-    # has nothing to do with VR functioning.
-    #
-    # Default: lanDiscovery.enable = false → avahi disabled, headset connects by typing
-    #          the host IP manually in WiVRn's headset app.
-    # Opt-in : myOS.vr.lanDiscovery.enable = true → avahi advertises on
-    #          `myOS.vr.lanInterfaces` ONLY (not all interfaces).
-    services.avahi = lib.mkMerge [
-      (lib.mkIf (!vr.lanDiscovery.enable) {
-        enable = lib.mkForce false;
-        publish = {
-          enable = lib.mkForce false;
-          userServices = lib.mkForce false;
-        };
-      })
-      (lib.mkIf vr.lanDiscovery.enable {
-        # Scope the broadcast to the declared LAN interfaces only so we don't
-        # leak onto any other reachable network (VPN, Bluetooth, guest iface).
-        allowInterfaces = lanIfaces;
-        denyInterfaces = [ ];
-        ipv4 = true;
-        ipv6 = false;
-        openFirewall = true;  # mDNS 5353 on the interfaces above only
-      })
-    ];
+    # Avahi's firewall helper opens UDP 5353 globally, independently
+    # of the daemon's allowlist. Use perIfaceFirewall above instead.
+    services.avahi = {
+      openFirewall = false;
+      enable = lib.mkIf (!vr.lanDiscovery.enable) (lib.mkForce false);
+      settings.server = lib.mkIf vr.lanDiscovery.enable {
+        allow-interfaces = lanIfaces;
+        use-ipv4 = true;
+        use-ipv6 = false;
+      };
+      # WiVRn sets both to false even when discovery is disabled.
+      settings.publish = lib.mkIf (!vr.lanDiscovery.enable) {
+        disable-publishing = lib.mkForce true;
+        disable-user-service-publishing = lib.mkForce true;
+      };
+    };
 
     # Other
     environment.systemPackages = with pkgs; [

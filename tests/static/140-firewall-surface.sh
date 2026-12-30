@@ -80,6 +80,8 @@ if (( iface_count > 0 )); then
     else
       fail "daily: enp5s0 missing TCP 9757" "got: $tcp_if"
     fi
+    discovery=$(nix_eval_daily 'myOS.vr.lanDiscovery.enable')
+    assert_eq "$(jq_cmd 'index(5353) != null' <<<"$udp_if")" "$discovery" "LAN mDNS follows discovery"
     if jq_cmd -e 'index(9757)' <<<"$udp_if" >/dev/null 2>&1; then
       pass "daily: enp5s0 allows UDP 9757 (WiVRn)"
     else

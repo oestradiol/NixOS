@@ -55,16 +55,8 @@ in {
     boot.kernel.sysctl = {
       # Fix Ubisoft Connect and similar services
       "net.ipv4.tcp_mtu_probing" = 1;
-      # Gaming scheduler tuning (from steamos-customizations-jupiter)
-      # Note: The following CFS scheduler tunables were removed from sysctl in kernel 5.13+
-      # and moved to debugfs (/sys/kernel/debug/sched/). They have no sysctl equivalents:
-      # - sched_latency_ns, sched_min_granularity_ns, sched_wakeup_granularity_ns
-      # - sched_migration_cost_ns, sched_nr_migrate, sched_tunable_scaling
-      # The kernel now calculates these values automatically. The remaining tunables below
-      # are still available via sysctl and are relevant for gaming performance.
-      "kernel.sched_cfs_bandwidth_slice_us" = 3000;
-      "kernel.split_lock_mitigate" = 0;
-      "kernel.sched_rt_runtime_us" = -1;
+      # Leave RT throttling and split-lock mitigation at kernel policy.
+      # The CFS bandwidth slice distributes cgroup quota, not frame time.
     };
 
     # Steam (merged with gamescopeSession so Nix doesn't complain about
@@ -76,9 +68,11 @@ in {
         package = pkgs.steam.override {
           extraProfile = ''
             unset TZ
+          '' + lib.optionalString cfg.vr.enable ''
             export PRESSURE_VESSEL_IMPORT_OPENXR_1_RUNTIMES=1
           '';
-          extraEnv = {
+          # Preserve the deployed Steam environment on VR-enabled hosts.
+          extraEnv = lib.optionalAttrs cfg.vr.enable {
             PRESSURE_VESSEL_FILESYSTEMS_RW = "$XDG_RUNTIME_DIR/wivrn/comp_ipc";
           };
         };
@@ -104,6 +98,9 @@ in {
     programs.gamescope = lib.mkIf cfg.gamescope.enable {
       enable = true;
       capSysNice = true;
+      # Limit the legacy hint to the wrapper and its descendants. Installing
+      # the optional Vulkan layer remains a separate enableWsi decision.
+      env.ENABLE_GAMESCOPE_WSI = lib.mkDefault "1";
     };
 
     # Feral Gamemode
@@ -117,7 +114,6 @@ in {
     ];
     environment.sessionVariables = {
       PROTON_USE_NTSYNC = "1";
-      ENABLE_GAMESCOPE_WSI = "1";
     };
   };
 }

@@ -30,11 +30,12 @@ Intent:
 ### Daily policy
 Daily keeps hardening that is usually low-cost while avoiding changes likely to hurt gaming, VR, social desktop use, and recovery convenience.
 
+Daily leaves page-table isolation and allocation initialization to kernel
+defaults. Omitting `pti=on` and `init_on_alloc=1` does not force either off.
+
 Enabled on daily because cost is usually low:
-- `init_on_alloc`
 - `slab_nomerge`
 - `page_alloc.shuffle`
-- `pti=on`
 - `vsyscall=none`
 - module blacklist
 

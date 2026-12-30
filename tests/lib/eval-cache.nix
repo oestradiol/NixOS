@@ -10,6 +10,7 @@
 # framework (library only) so we construct a minimal host config here.
 { flakePath ? toString ./../..
 , profile ? "paranoid"   # "paranoid" or "daily"
+, extraModules ? [ ]
 }:
 let
   flake = builtins.getFlake flakePath;
@@ -67,7 +68,7 @@ let
       # Use default module (includes core + all feature modules)
       hardening.default
       hardening.profile-paranoid
-    ] ++ nixpkgs.lib.optionals (profile == "daily") [ hardening.profile-daily ];
+    ] ++ nixpkgs.lib.optionals (profile == "daily") [ hardening.profile-daily ] ++ extraModules;
   };
   
   cfg = testConfig.config;
@@ -255,10 +256,20 @@ perUserEntries //
   "services.mullvad-vpn.enable"                        = try cfg.services.mullvad-vpn.enable;
   "services.wivrn.enable"                              = try cfg.services.wivrn.enable;
   "services.wivrn.openFirewall"                        = try cfg.services.wivrn.openFirewall;
+  "gaming.globalWsi" = try (cfg.environment.sessionVariables ? ENABLE_GAMESCOPE_WSI);
+  "gaming.wrapperWsi" = try (cfg.programs.gamescope.env.ENABLE_GAMESCOPE_WSI or null);
+  "vr.steam" = try cfg.services.wivrn.steam.enable;
+  "vr.flags" = try cfg.services.wivrn.extraServerFlags;
+  "vr.memlockDomains" = try (map (l: l.domain) (builtins.filter
+    (l: l.item == "memlock" && l.value == "unlimited") cfg.security.pam.loginLimits));
+  "vr.publishDisabled" = try cfg.services.avahi.settings.publish.disable-publishing;
+  "vr.userPublishDisabled" = try cfg.services.avahi.settings.publish.disable-user-service-publishing;
+  "vr.interfacePorts" = try (lib.mapAttrs (_: rule: {
+    inherit (rule) allowedTCPPorts allowedUDPPorts;
+  }) cfg.networking.firewall.interfaces);
   "services.avahi.enable"                              = try cfg.services.avahi.enable;
-  "services.avahi.publish.enable"                      = try cfg.services.avahi.publish.enable;
-  "services.avahi.publish.userServices"                = try cfg.services.avahi.publish.userServices;
-  "services.avahi.allowInterfaces"                     = try cfg.services.avahi.allowInterfaces;
+  "services.avahi.openFirewall"                       = try cfg.services.avahi.openFirewall;
+  "services.avahi.allowInterfaces"                     = try cfg.services.avahi.settings.server.allow-interfaces;
   "services.geoclue2.enable"                           = try cfg.services.geoclue2.enable;
   "virtualisation.libvirtd.enable"                     = try cfg.virtualisation.libvirtd.enable;
   "networking.networkmanager.enable"                   = try cfg.networking.networkmanager.enable;

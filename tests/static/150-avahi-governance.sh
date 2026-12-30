@@ -4,7 +4,7 @@
 # Policy: the only reason anything in this repo pulls avahi in is the upstream
 # nixpkgs `services/video/wivrn.nix`, which hard-sets
 #   services.avahi.enable = true
-#   services.avahi.publish.userServices = true
+#   services.avahi.settings.publish.disable-user-service-publishing = false
 # WITHOUT mkDefault. That broadcasts `_*._tcp.local` service records on every
 # reachable LAN, which is an identity beacon that has nothing to do with VR
 # functioning.
@@ -36,15 +36,16 @@ esac
 
 describe "daily: avahi matches myOS.vr.lanDiscovery.enable"
 ad=$(nix_eval_daily 'services.avahi.enable')
-pd=$(nix_eval_daily 'services.avahi.publish.enable')
-usd=$(nix_eval_daily 'services.avahi.publish.userServices')
+assert_eq "$(nix_eval_daily services.avahi.openFirewall)" false "no global Avahi port rule"
 ld=$(nix_eval_daily 'myOS.vr.lanDiscovery.enable')
 
 case "$ld" in
   false)
     assert_eq "$ad"  'false' "daily + lanDiscovery=false: services.avahi.enable must be false"
-    assert_eq "$pd"  'false' "daily + lanDiscovery=false: services.avahi.publish.enable must be false"
-    assert_eq "$usd" 'false' "daily + lanDiscovery=false: publish.userServices must be false"
+    if [[ "$(nix_eval_daily services.wivrn.enable)" == true ]]; then
+      assert_eq "$(nix_eval_daily vr.publishDisabled)" true "manual pairing disables publishing"
+      assert_eq "$(nix_eval_daily vr.userPublishDisabled)" true "manual pairing disables user services"
+    fi
     ;;
   true)
     assert_eq "$ad" 'true' "daily + lanDiscovery=true: services.avahi.enable must be true"

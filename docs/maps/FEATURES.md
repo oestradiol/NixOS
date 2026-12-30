@@ -173,7 +173,7 @@ This is what the repo currently contains.
 * Mullvad daemon enabled on daily only
 * firewall: either nixpkgs firewall OR nftables is active at all times (enforced by governance assertion)
 * `services.geoclue2.enable = false` (Plasma 6 auto-enables it; we mkForce it off — MLS identity beacon)
-* `services.avahi` suppressed on both profiles by default; daily can opt in via `myOS.vr.lanDiscovery.enable`
+* `services.avahi` off on paranoid; daily follows VR by default, configurable via `myOS.vr.lanDiscovery.enable`
 * privacy layer:
 
   * paranoid:
@@ -192,11 +192,15 @@ This is what the repo currently contains.
 * `services.wivrn.enable = true` on daily
 * `services.wivrn.openFirewall` forced to `false` (upstream opens TCP/UDP 9757 on every interface)
 * WiVRn port 9757 opened ONLY on interfaces listed in `myOS.vr.lanInterfaces` (default `[ "enp5s0" ]`)
-* `myOS.vr.lanDiscovery.enable`: opt-in knob (default OFF)
+* `myOS.vr.lanDiscovery.enable`: off in the base, follows VR by default on daily
 
   * OFF: `services.avahi` disabled; connect by typing the host IP manually in the headset app
   * ON : `services.avahi.enable = true`, advertising scoped to `myOS.vr.lanInterfaces` (never broadcasts on VPN / bluetooth / guest interfaces)
-* paranoid never imports VR, so avahi stays off unconditionally
+* paranoid keeps VR and Avahi disabled
+* VR grants unlimited PAM memlock to the realtime group only. The reference
+  player already belongs to it. Custom VR accounts outside the group lose
+  this grant. Review their actual lock requirements before migrating.
+  Membership also grants real-time scheduling privileges.
 
 ### Browser/security sandboxing
 
@@ -359,8 +363,16 @@ This is what the repo currently contains.
 * gamescope Steam session
 * gamemode
 * NT sync kernel module
-* gaming scheduler sysctls
-* VR module import
+* kernel scheduling defaults, including real-time throttling
+* VR module import with WiVRn and LAN-scoped discovery by default. Set `myOS.gaming.vr.enable = false;`
+  for desktop-only gaming, or `myOS.vr.lanDiscovery.enable = false;` for manual pairing.
+  Only VR-enabled Steam receives the OpenXR and WiVRn socket settings.
+* The split template sets a 900-pixel height limit for landscape screens in
+  WayVR for the active player with gaming and VR enabled. Home Manager writes
+  `wayvr/conf.d/zzz-player-vram.yaml` under the XDG configuration directory.
+  This sorts after WayVR 26.12's saved settings. A later-sorting user
+  drop-in can still override it. Override the Home Manager file text to change the limit.
+  The headset render scale and the monitor mode remain independent.
 * controllers module import
 * Flatpak social/desktop app path
 * Mullvad client package in Home Manager

@@ -19,9 +19,7 @@ for token in \
   "page_poison=1" \
   "hash_pointers=always" \
   "slab_nomerge" \
-  "init_on_alloc=1" \
   "page_alloc.shuffle=1" \
-  "pti=on" \
   "vsyscall=none" \
   "nvidia_drm.modeset=1"; do
   if has "$token" "$p_params" && has "$token" "$d_params"; then
@@ -33,6 +31,8 @@ done
 
 describe "paranoid-only kernel params"
 for token in \
+  "pti=on" \
+  "init_on_alloc=1" \
   "init_on_free=1" \
   "nosmt=force" \
   "usbcore.authorized_default=2"; do
