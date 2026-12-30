@@ -53,7 +53,16 @@ The cumulative review starts at `10a6d2e`. Implementation and target verificatio
 - [x] `9521f09` added elapsed-time checks for frame logs. Synthetic tests establish analyzer behavior only.
 - [x] Follow-up review repaired standalone evaluation and added checks for merged firewall rules, account locking and daemon trust. The synthetic fixture cannot prove deployed policy.
 
+- [x] Verified WiVRn 26.11 encoder parsing and generated the split NVIDIA host default. Removed the redundant Gamescope WSI environment override. Verified the inactive ghost persistence job and player gaming groups are absent from the opposite profile.
+- [x] Corrected ClamAV argument separation and mount paths. Checked both generated scripts with a substitute command for each split profile.
+
 ### Open acceptance checks
+
+- [ ] Confirm NVENC/H.265 in live Quest 2 stream logs. Compare against automatic selection and check dashboard overrides before attributing any change to the new default.
+- [ ] On both boots check scanner logs for inaccessible directories, actual coverage, contention and existing log permissions. The scanner retains its empty capability set. Do not grant broad read access to fix a coverage warning.
+- [ ] Check for stale inactive home artifacts without deleting data. The mount checker reports failures but is not a login gate. Password locks do not revoke other authentication mechanisms.
+- [ ] Review recovery media against the current hardware before using `scripts/remount.sh`. It contains example device paths, obsolete account paths and a machine-wide swap shutdown. Do not use it for a generation rollback.
+- [ ] Runtime helpers using `config_value` can select synthetic profile expectations. Compare with the actual consumer and running units, particularly for optional gaming features.
 
 Use [GAMING-AB](../pipeline/GAMING-AB.md) for commands, comparisons and rollback. Keep private locks and diagnostic traces local. Record the tested revision and residual uncertainty when closing each item.
 

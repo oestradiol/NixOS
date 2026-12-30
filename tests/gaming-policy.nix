@@ -24,7 +24,7 @@ let
     assert val "programs.steam.enable" == steam;
     assert val "programs.gamescope.enable" == gamescope;
     assert !(val "gaming.globalWsi");
-    assert val "gaming.wrapperWsi" == (if gamescope then "1" else null);
+    assert val "gaming.wrapperWsi" == null;
     assert !vr || val "vr.steam" == steam;
     assert !vr || (has "--no-publish-service" (val "vr.flags") == (!discover));
     assert val "services.wivrn.enable" == vr;

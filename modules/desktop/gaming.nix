@@ -94,9 +94,7 @@ in {
     programs.gamescope = lib.mkIf cfg.gamescope.enable {
       enable = true;
       capSysNice = true;
-      # Limit the legacy hint to the wrapper and its descendants. Installing
-      # the optional Vulkan layer remains a separate enableWsi decision.
-      env.ENABLE_GAMESCOPE_WSI = lib.mkDefault "1";
+      # Gamescope 3.17.3 sets ENABLE_GAMESCOPE_WSI for nested children itself.
     };
 
     # Feral Gamemode

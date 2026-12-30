@@ -189,18 +189,18 @@ This is what the repo currently contains.
 
 ### VR / LAN discovery (daily only)
 
-* `services.wivrn.enable = true` on daily
+* Daily enables WiVRn by default. The split NVIDIA host supplies NVENC/H.265 through `/etc/wivrn/config.json`. User settings take precedence. See [encoder checks](../pipeline/GAMING-AB.md#verify-the-headset-encoder).
 * `services.wivrn.openFirewall` forced to `false` (upstream opens TCP/UDP 9757 on every interface)
 * WiVRn port 9757 opened ONLY on interfaces listed in `myOS.vr.lanInterfaces` (default `[ "enp5s0" ]`)
 * `myOS.vr.lanDiscovery.enable`: off in the base, follows VR by default on daily
 
   * OFF: `services.avahi` disabled; connect by typing the host IP manually in the headset app
-  * ON : `services.avahi.enable = true`, advertising scoped to `myOS.vr.lanInterfaces` (never broadcasts on VPN / bluetooth / guest interfaces)
+  * ON : `services.avahi.enable = true`, advertising scoped to `myOS.vr.lanInterfaces` (the operator must ensure each listed link is trusted)
 * paranoid keeps VR and Avahi disabled
 * VR grants unlimited PAM memlock to the realtime group only. The reference
   player already belongs to it. Custom VR accounts outside the group lose
   this grant. Review their actual lock requirements before migrating.
-  Membership also grants real-time scheduling privileges.
+  PAM requests a soft real-time priority limit. Verify the actual hard limit and scheduling policy in the running process.
 
 ### Browser/security sandboxing
 
@@ -290,10 +290,10 @@ This is what the repo currently contains.
 * ClamAV updater enabled
 * daily ClamAV timer/service
 * weekly deep ClamAV timer/service
-* profile-specific ClamAV home targeting
+* ClamAV targets active mounted homes, subject to the service’s restricted read permissions. Verify readable paths and scan errors after deployment.
 * AIDE installed
 * AIDE config is high-signal only
-* optional AIDE service/timer behind `myOS.security.aide.enable`
+* optional AIDE service/timer behind `myOS.security.scanners.aide.enable`
 * coredumps disabled
 * `lynis`, `lsof`, `strace` installed
 * AppArmor tools installed when AppArmor enabled

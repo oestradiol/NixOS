@@ -64,14 +64,6 @@ in {
       extraServerFlags = lib.optional (!vr.lanDiscovery.enable) "--no-publish-service";
       openFirewall = false;  # see `networking.firewall.interfaces` below
       package = (pkgs.wivrn.override { cudaSupport = config.myOS.gpu == "nvidia"; });
-      config.json = {
-        encoders = [
-          {
-            encoder = if config.myOS.gpu == "nvidia" then "nvenc" else "vaapi";
-            codec = "h265";
-          }
-        ];
-      };
     };
 
     # Allow inbound WiVRn (TCP/UDP 9757) on declared LAN interfaces ONLY.

@@ -33,7 +33,21 @@ The second command applies to split hosts only. Inspect both boot entries and te
 - If a regression appears, select the previous generation in the boot menu. Revert the patch in the source and rebuild. Undo per-title launch strings, in-game settings and temporary measurement packages separately.
 
 - In the split template, run `stat -c '%a %U %G %n' /run/wrappers/bin/{gamescope,gamemoded}` on daily. Expect 750, root and gamemode. Confirm player membership with `id -nG`. Other accounts lose access to these privileged wrappers. Do not add users to gamemode solely to pass a test.
-- WiVRn's NixOS `config.enable` defaults to false. The encoder example in `config.json` does not pin the active codec. Record the negotiated codec, resolution and encoder from the headset and server for both runs. Preserve user settings during comparisons.
+### Verify the headset encoder
+
+The split NVIDIA host defaults to NVENC/H.265 for the GTX 1060 and Quest 2. The standalone template leaves selection automatic. WiVRn 26.11 [loads](https://github.com/WiVRn/WiVRn/blob/v26.11/server/driver/configuration.cpp#L90-L179) the singular `encoder` object in `/etc/wivrn/config.json` before the dashboard file. A user encoder value replaces the whole object. Explicit NixOS `services.wivrn.config.enable` uses a separate file and bypasses these defaults. Keep it off here.
+
+While connected, check locally as the player. The first command shows the default. The second looks for actual stream choices. A missing log line is inconclusive.
+
+```sh
+cat /etc/wivrn/config.json
+journalctl --user -b -u wivrn.service --no-pager -o cat |
+  grep -Ei 'nvenc|vaapi|x264|vulkan.*encod|h26[45]|av1|hardware accelerated codec' | tail -25
+```
+
+Check each eye and any alpha stream. A failed probe followed by x264 means software encoding. Hardware utilization alone cannot identify a codec. The [encoder selector](https://github.com/WiVRn/WiVRn/blob/v26.11/server/encoder/encoder_settings.cpp#L225-L281) tries an explicit codec before consulting headset preferences. Check other headsets before using this default. Leave bit depth, resolution and bitrate unchanged for comparisons. Measure encoder and decoder misses, artifacts, GPU memory and controller response. Automatic selection may already be identical.
+
+For an automatic-selection comparison set `environment.etc."wivrn/config.json".text = "{}";` in the daily host and rebuild. Restore any dashboard encoder override separately after testing. Dashboard saves can retain a copy of merged values. Back up the user file first. Never remove the pairing database. Restart WiVRn between runs while disconnected.
 
 ## Trade-offs to check
 
@@ -43,7 +57,7 @@ The second command applies to split hosts only. Inspect both boot entries and te
 - Kernel RT throttling leaves time for other work but can delay an overloaded
   real-time thread. Check audio and compositor deadlines. On systems with
   split-lock detection, mitigation may stall a process that triggers it.
-- The Gamescope wrapper supplies the WSI hint to its children. A direct Steam
+- [Gamescope 3.17.3](https://github.com/ValveSoftware/gamescope/blob/3.17.3/src/steamcompmgr.cpp#L10622) sets the WSI hint for nested children itself. A direct Steam
   launch outside Gamescope no longer gets it. The hint does not install a layer.
 - Keep Discord's acceleration preference in its existing user settings. A
   forced Chromium GPU switch also affects other features such as video.

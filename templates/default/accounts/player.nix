@@ -6,7 +6,7 @@
 #
 # `allowWheel = true` adds the wheel group automatically; do not list
 # it in `extraGroups` directly.
-{ pkgs, ... }: {
+{ config, lib, pkgs, ... }: {
   myOS.users.player = {
     activeOnProfiles = [ "daily" ];
     description = "Daily desktop";
@@ -17,9 +17,9 @@
       "audio"
       "input"
       "render"
-      "realtime"
-      "gamemode"
-    ];
+    ] ++ lib.optional config.services.wivrn.enable "realtime"
+      ++ lib.optional (config.programs.gamemode.enable
+        || (config.programs.gamescope.enable && config.programs.gamescope.capSysNice)) "gamemode";
     allowWheel = true;
     home = {
       persistent = true;

@@ -53,9 +53,8 @@
 
     disableSMT = lib.mkForce false;
     usbRestrict = lib.mkForce false;
-    # 150 made the kernel swap out live game memory (VRChat routinely sits at
-    # 8-16GB) well before it needed to; zram already absorbs real overflow
-    # cheaply, so there's no need to swap this eagerly on a gaming profile.
+    # Keep the existing policy until matched runs show how reclaim and
+    # compressed swap affect stalls. Swappiness is a relative cost, not a limit.
     swappiness = lib.mkForce 60;
     apparmor = lib.mkForce true;
     auditd = lib.mkForce false;
