@@ -11,6 +11,16 @@ in {
   home.homeDirectory = "/home/player";
 
   xdg = {
+    # WayVR 26.12 merges conf.d alphabetically, including zz-saved-config.json5.
+    # Keep the user's editable settings and earlier manual drop-ins intact.
+    configFile."wayvr/conf.d/zzz-player-vram.yaml" =
+      lib.mkIf (osConfig.myOS.gaming.enable && osConfig.myOS.gaming.vr.enable) {
+        text = lib.mkDefault ''
+          screen_render_down: true
+          screen_max_height: 900
+        '';
+      };
+
     userDirs = {
       enable = true;
       createDirectories = true;
