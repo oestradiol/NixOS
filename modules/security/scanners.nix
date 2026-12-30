@@ -24,16 +24,17 @@ let
   # Build scan targets from active users' home configurations
   enabledUsers = lib.filterAttrs (_: u: u.enable) config.myOS.users;
   activeUsers = lib.filterAttrs (_: u: u._activeOn) enabledUsers;
-  # For persistent homes: scan /home/<name>
+  persist = config.myOS.persistence.root;
+  # Use mounted paths, never Btrfs subvolume labels.
   # For tmpfs homes: scan /persist/home/<name> (impermanence backing store)
-  userHomePaths = lib.mapAttrsToList (_: u:
+  userHomePaths = lib.mapAttrsToList (name: u:
     if u.home.persistent
-    then "/home/${u.home.btrfsSubvol}"
-    else "/persist/home/${u.home.btrfsSubvol}"
+    then "/home/${name}"
+    else "${persist}/home/${name}"
   ) activeUsers;
 
   clamTargetPaths =
-    [ "/persist" "/var/lib" "/var/log" "/boot" "/nix/var/nix/profiles" ]
+    [ persist "/var/lib" "/var/log" "/boot" "/nix/var/nix/profiles" ]
     ++ userHomePaths;
 
   clamTargets = ''
@@ -53,7 +54,17 @@ let
     set -eu
     ${clamTargets}
     rc=0
-    ${pkgs.clamav}/bin/clamscan -r --infected       --exclude-dir='^/persist/etc/ssh$'       --exclude-dir='^/persist/home/[^/]+/etc/ssh$'       --exclude-dir='^/home/[^/]+/.*\.steam$'       --exclude-dir='^/home/[^/]+/\.local/share/Steam$'       --exclude-dir='^/home/[^/]+/\.local/share/Steam/steamapps$'       --exclude-dir='^/home/[^/]+/\.var/app$'       --exclude-dir='^/var/log/journal$'       ${extraArgs}       "''${targets[@]}" || rc=$?
+    # Skip the common backing directory when descending from the persistent
+    # root. The active tmpfs user's backing directory is a separate target.
+    ${pkgs.clamav}/bin/clamscan -r --infected \
+      ${lib.escapeShellArg "--exclude-dir=^${lib.escapeRegex persist}/home$"} \
+      ${lib.escapeShellArg "--exclude-dir=^${lib.escapeRegex persist}/etc/ssh$"} \
+      ${lib.escapeShellArg "--exclude-dir=^${lib.escapeRegex persist}/home/[^/]+/etc/ssh$"} \
+      --exclude-dir='^/home/[^/]+/.*\.steam$' \
+      --exclude-dir='^/home/[^/]+/\.local/share/Steam$' \
+      --exclude-dir='^/home/[^/]+/\.var/app$' \
+      --exclude-dir='^/var/log/journal$' \
+      ${lib.escapeShellArgs extraArgs} "''${targets[@]}" || rc=$?
     case "$rc" in
       0)
         exit 0
@@ -74,16 +85,15 @@ let
   # Critical: runs daily to catch malware in persisted locations and boot surfaces
   # TRUST NOTE: Steam runtime, Flatpak user data (~/.var/app), and Nix store are excluded.
   # System Flatpak content under /var/lib/flatpak is scanned as part of /var/lib.
-  clamScanImpermanence = runClamScan "clamav-impermanence-scan" ''
-      --max-filesize=100M \
-      --max-scansize=200M
-    '';
+  clamScanImpermanence = runClamScan "clamav-impermanence-scan" [
+    "--max-filesize=100M" "--max-scansize=200M"
+  ];
 
   # Weekly deep scan: comprehensive scan with higher limits for the active profile only
-  # More thorough but resource-intensive, runs weekly when idle
+  # More thorough but resource-intensive, runs weekly at idle I/O priority
   # TRUST NOTE: Steam runtime, Flatpak user data (~/.var/app), and Nix store are excluded.
   # System Flatpak content under /var/lib/flatpak is scanned as part of /var/lib.
-  clamScanDeep = runClamScan "clamav-deep-scan" "";
+  clamScanDeep = runClamScan "clamav-deep-scan" [ ];
 
   aideCheck = pkgs.writeShellScript "aide-daily-check" ''
     set -eu
@@ -105,6 +115,7 @@ in {
       path = [ pkgs.clamav pkgs.coreutils pkgs.findutils pkgs.util-linux ];
       serviceConfig = {
         Type = "oneshot";
+        UMask = "0077";
         Nice = 15;  # Lower priority than deep scan
         IOSchedulingClass = "best-effort";
         IOSchedulingPriority = 7;
@@ -144,8 +155,9 @@ in {
       path = [ pkgs.clamav pkgs.coreutils pkgs.findutils pkgs.util-linux ];
       serviceConfig = {
         Type = "oneshot";
-        Nice = 10;  # Higher priority (less nice) for deep scan
-        IOSchedulingClass = "idle";  # Only run when system is idle
+        UMask = "0077";
+        Nice = 10;
+        IOSchedulingClass = "idle";  # I/O scheduling hint, not a CPU idle condition
         NoNewPrivileges = true;
         PrivateTmp = true;
         PrivateDevices = true;

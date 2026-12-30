@@ -104,8 +104,10 @@ in {
     (lib.mkIf impermanenceEnabled {
       environment.persistence.${persistRoot}.users =
         let
-          enabledUsers = lib.filterAttrs (_: u: u.enable) config.myOS.users;
-          tmpfsUsers = lib.filterAttrs (_: u: !u.home.persistent) enabledUsers;
+          # Mirror storage-layout.nix. An inactive user's backing subvolume
+          # is absent, so never create persistence jobs against its mountpoint.
+          tmpfsUsers = lib.filterAttrs
+            (_: u: u.enable && u._activeOn && !u.home.persistent) config.myOS.users;
         in
         lib.mapAttrs (_: u: {
           directories = u.home.allowlist;

@@ -49,15 +49,8 @@ describe "clamav scripts exclude per-profile HOME of the other user"
 # Follow the chain by grepping the unit-script body for /nix/store refs to
 # the real clamav-impermanence-scan script.
 unit_cat=$(systemctl cat clamav-impermanence-scan.service 2>/dev/null || true)
-profile=$(detect_profile)
-
-# Discover users from config
-user_names_json=$(config_value "myOS.users.__names")
-if [[ "$user_names_json" == "null" || "$user_names_json" == "[]" ]]; then
-  fail "no users declared in myOS.users (framework misconfiguration)"
-  exit 1
-fi
-mapfile -t all_users < <(echo "$user_names_json" | jq_cmd -r '.[]')
+# Look at the deployed mount layout. The static fixture uses synthetic users.
+mapfile -t all_users < <(detect_system_users)
 
 # First, extract the unit-script path from ExecStart.
 unit_start=$(awk -F'=' '/^ExecStart=/{print $2; exit}' <<<"$unit_cat")
@@ -73,8 +66,12 @@ $(cat "$nested")"
 fi
 
 if [[ -n "$script_content" ]]; then
-  # Shared exclusion rules
-  for excl in 'steamapps' 'Steam' 'Steam/steamapps' '.var/app' '/var/log/journal'; do
+  if grep -F -- '--max-scansize=200M' <<<"$script_content" | grep -Fq '"${targets[@]}" || rc=$?'; then
+    pass "daily scan includes size controls and explicit targets"
+  else
+    fail "daily scan missing limits or target arguments"
+  fi
+  for excl in 'Steam' '.var/app' '/var/log/journal'; do
     if grep -Fq "$excl" <<<"$script_content"; then
       pass "clamav script excludes $excl"
     else
@@ -89,23 +86,18 @@ if [[ -n "$script_content" ]]; then
       fail "clamav target missing: $target"
     fi
   done
-  # Profile-specific user home scanning
+  # This runtime check covers the reference /persist layout.
   for u in "${all_users[@]}"; do
-    active=$(config_value "myOS.users.${u}._activeOn" | jq_cmd -r 'select(type=="boolean")')
-    if [[ "$active" == "true" ]]; then
-      # Active user's home should be scanned
-      if grep -Fq "/home/$u" <<<"$script_content"; then
-        pass "$profile: clamav scans /home/$u"
-      else
-        fail "$profile: /home/$u missing from clamav targets"
-      fi
+    target="/home/$u"
+    if mountpoint -q "/persist/home/$u"; then
+      target="/persist/home/$u"
+    elif ! mountpoint -q "$target"; then
+      continue
+    fi
+    if grep -Fq " $target " <<<"$script_content" || grep -Fq " $target;" <<<"$script_content"; then
+      pass "scan targets mounted path $target"
     else
-      # Inactive user's persist home should NOT be scanned (they're not active)
-      if grep -Fq "/persist/home/$u" <<<"$script_content"; then
-        warn "$profile: /persist/home/$u is in clamav targets (may be intentional)"
-      else
-        pass "$profile: /persist/home/$u NOT in clamav targets (inactive user)"
-      fi
+      fail "missing mounted home $target"
     fi
   done
 else
