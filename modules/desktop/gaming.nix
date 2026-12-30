@@ -71,10 +71,6 @@ in {
           '' + lib.optionalString cfg.vr.enable ''
             export PRESSURE_VESSEL_IMPORT_OPENXR_1_RUNTIMES=1
           '';
-          # Preserve the deployed Steam environment on VR-enabled hosts.
-          extraEnv = lib.optionalAttrs cfg.vr.enable {
-            PRESSURE_VESSEL_FILESYSTEMS_RW = "$XDG_RUNTIME_DIR/wivrn/comp_ipc";
-          };
         };
         # Proton builds are managed via protonup-qt (see environment.systemPackages
         # below) rather than pinned in extraCompatPackages. This keeps the choice

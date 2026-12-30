@@ -1,6 +1,12 @@
 { config, lib, pkgs, inputs, ... }:
 let
   system = "x86_64-linux";
+  # Scope the privileged entry points to the template's gaming group.
+  # Nixpkgs uses root:root with execute permission for everyone.
+  schedulerWrapper = {
+    group = lib.mkForce "gamemode";
+    permissions = "0750";
+  };
 in {
   imports = [
     ./hardware-target.nix
@@ -12,6 +18,15 @@ in {
   # networking.hostName / time.timeZone are now applied by
   # modules/core/host.nix via myOS.host.* options.
   system.stateVersion = "26.05";
+
+  # Keep the group available for Gamescope even without GameMode.
+  users.groups.gamemode = lib.mkIf config.programs.gamescope.capSysNice { };
+  security.wrappers = {
+    gamescope = lib.mkIf (config.programs.gamescope.enable && config.programs.gamescope.capSysNice)
+      schedulerWrapper;
+    gamemoded = lib.mkIf (config.programs.gamemode.enable && config.programs.gamemode.enableRenice)
+      schedulerWrapper;
+  };
 
   environment.systemPackages = with pkgs; [
     comma
