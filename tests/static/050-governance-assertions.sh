@@ -22,7 +22,7 @@ expected_messages=(
   "Hardened posture must not enable Steam."
   "Secure Boot path must not coexist with GRUB."
   "Secure Boot path requires EFI variable access."
-  "TPM-bound unlock requires systemd in the initrd."
+  "TPM-bound unlock requires TPM2 support in the systemd initrd."
   "This design assumes greetd is enabled as the Wayland-native display manager."
   "Hardened posture user must not be in the wheel group by default."
   "Hardened posture must enable disableSMT (nosmt=force)."

@@ -28,10 +28,9 @@
 
     # ── TPM-bound LUKS (was tpm.nix) ─────────────────────────────
     (lib.mkIf config.myOS.security.tpm.enable {
-      boot.initrd.systemd.enable = true;
       boot.initrd.systemd.tpm2.enable = true;
     })
   ];
-  # Assertions for GRUB exclusion, EFI access, and TPM→initrd
+  # Assertions for GRUB exclusion, EFI access, and TPM→initrd TPM2 support
   # dependency live in modules/security/governance.nix.
 }

@@ -83,8 +83,8 @@ in {
       message = "Secure Boot path requires EFI variable access.";
     }
     {
-      assertion = !config.myOS.security.tpm.enable || config.boot.initrd.systemd.enable;
-      message = "TPM-bound unlock requires systemd in the initrd.";
+      assertion = !config.myOS.security.tpm.enable || config.boot.initrd.systemd.tpm2.enable;
+      message = "TPM-bound unlock requires TPM2 support in the systemd initrd.";
     }
     {
       assertion = config.services.greetd.enable;
