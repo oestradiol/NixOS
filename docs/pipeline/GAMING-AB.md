@@ -6,12 +6,12 @@ From the framework root, run these checks before activating anything.
 
 ```sh
 nix eval --impure --json --file tests/gaming-policy.nix
-nix eval --json ./templates/default#nixosConfigurations.nixos.config --apply "$(cat tests/split-gaming.nix)"
+nix eval --no-write-lock-file --json ./templates/default#nixosConfigurations.nixos.config --apply "$(cat tests/split-gaming.nix)"
 bash tests/run.sh --layer static
 python3 -m unittest discover -s tests -p 'test_frametimes.py'
 ```
 
-The first check expects four valid profiles and six rejected overrides, all reported as true. It evaluates selected options in a synthetic host. The second checks both split system derivations, inactive account locks, Nix trust, wrapper access and the player drop-in. Also evaluate the standalone template against the checkout with `nix eval --no-write-lock-file --override-input hardening "path:$PWD" ./templates/workstation#nixosConfigurations.workstation.config.system.build.toplevel.drvPath`.
+The first check expects four valid profiles and six rejected overrides, all reported as true. It evaluates selected options in a synthetic host. The second checks both split system derivations, account locks, persistence, Nix trust, scanner timers, kernel settings, gaming services, LAN discovery, VR limits, wrappers and player defaults. It checks the reference policy and can flag deliberate local variations. See the [split host boot instructions](../../templates/default/README.md#quick-start-from-a-local-checkout). Also evaluate the standalone template against the checkout with `nix eval --no-write-lock-file --override-input hardening "path:$PWD" ./templates/workstation#nixosConfigurations.workstation.config.system.build.toplevel.drvPath`.
 
 The WiVRn assertion checks merged NixOS firewall ports, ranges and trusted interfaces. A trusted non-loopback interface can bypass port restrictions, so only declared LAN links with discovery enabled may be trusted when WiVRn runs. Prefer specific ports. Consumers with other trusted links must review those grants before upgrading. Custom nftables rules, including the separate WireGuard path, need independent inspection.
 

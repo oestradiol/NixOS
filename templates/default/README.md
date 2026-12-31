@@ -36,14 +36,17 @@ templates/default/
 
 ## Quick start (from a local checkout)
 
-This template is already wired into the framework flake. To build:
+The reference host imports the framework from this checkout. From the repository root, check the merged split configuration with your local inputs, then stage it for the next boot.
 
 ```bash
-# From repo root
-sudo nixos-rebuild switch --flake ./templates/default#nixos
+nix eval --no-write-lock-file --json ./templates/default#nixosConfigurations.nixos.config \
+  --apply "$(cat tests/split-gaming.nix)" &&
+sudo nixos-rebuild boot --flake ./templates/default#nixos
 ```
 
-The reference `nixos` configuration lives in this template flake.
+The check prints derivation paths for both profiles and stops on a reference-policy mismatch. Intentional local changes may require reviewing the failed assertion. Preserve your local lockfile and overrides. Keep a known-good generation.
+
+Reboot after the build succeeds. Select the new **daily** specialisation for player and verify the [gaming settings](../../docs/pipeline/GAMING-AB.md). The top level is **paranoid** for ghost. A plain `switch` from daily can replace the live configuration and try to unmount the current home during the session.
 
 ## Forking/adapting this template
 
