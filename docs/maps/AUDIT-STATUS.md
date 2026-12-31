@@ -58,7 +58,7 @@ The cumulative review starts at `10a6d2e`. Implementation and target verificatio
 
 ### Open acceptance checks
 
-- [ ] Complete the privacy-preserving capture tool. Keep boot ID local, record absolute capture bounds, count filtered journal events, report reserved/free GPU memory and identify GPU process families without publishing arguments. Separate ZRAM and disk swap counters, configuration files and effective WayVR behavior, operator inputs and observations. Accept absent frame logs and validate available logs with the existing analyzer. Missing sysctls or inaccessible journal data must remain unknown.
+- [ ] Validate the [diagnostic collector](../pipeline/VRC-CAPTURE.md) on both real workloads. Check journal coverage, device counters, live settings and optional frame logs. Preserve unknowns for unavailable evidence.
 - [ ] Confirm NVENC/H.265 in live Quest 2 stream logs. Compare against automatic selection and check dashboard overrides before attributing any change to the new default.
 - [ ] On both boots check scanner logs for inaccessible directories, actual coverage, contention and existing log permissions. The scanner retains its empty capability set. Do not grant broad read access to fix a coverage warning.
 - [ ] Check for stale inactive home artifacts without deleting data. The mount checker reports failures but is not a login gate. Password locks do not revoke other authentication mechanisms.

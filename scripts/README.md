@@ -2,7 +2,7 @@
 
 Helper scripts only. They do not replace the document pipeline.
 
-All scripts use `set -euo pipefail`. Review them before running.
+Review scripts before running. For desktop and headset diagnostics see the [capture guide](../docs/pipeline/VRC-CAPTURE.md) and `vrc-diag.py`.
 
 ## Current role split
 - guided first-install orchestrator → `rebuild-install.sh`
