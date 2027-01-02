@@ -193,9 +193,9 @@ in {
     environment.memoryAllocator.provider =
       lib.mkIf sec.hardenedMemory.enable "graphene-hardened-light";
 
-    # Warn about audit rules + AppArmor compatibility issue
-    warnings = lib.mkIf (sec.apparmor && sec.auditd && !sec.auditRules.enable) [
-      "Custom NixOS audit rules are staged off by default with AppArmor enabled due to a current nixpkgs issue. See docs/pipeline/POST-STABILITY.md for details and re-enable conditions."
+    # Warn only when opting into the combination that needs validation.
+    warnings = lib.mkIf (sec.apparmor && sec.auditd && sec.auditRules.enable) [
+      "Custom audit rules and AppArmor are both enabled. Verify audit-rules-nixos.service on this nixpkgs revision as described in docs/pipeline/POST-STABILITY.md."
     ];
   };
 }

@@ -76,9 +76,10 @@
     alsa.enable = true;
     alsa.support32Bit = true;
     pulse.enable = true;
-    jack.enable = true;
     wireplumber.enable = true;
   };
+  # Keep pw-jack available without injecting JACK libraries into every session.
+  environment.systemPackages = [ config.services.pipewire.package.jack ];
   security.rtkit.enable = true;
 
   # ── System health ─────────────────────────────────────────────

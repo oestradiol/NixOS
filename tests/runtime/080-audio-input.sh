@@ -50,10 +50,10 @@ if command -v pw-cli >/dev/null 2>&1; then
 fi
 
 describe "JACK compatibility path"
-if command -v jack_control >/dev/null 2>&1 || command -v pw-jack >/dev/null 2>&1; then
-  pass "JACK-compatible binary present"
+if command -v pw-jack >/dev/null 2>&1; then
+  pass "PipeWire pw-jack wrapper present"
 else
-  warn "no JACK binary in PATH (service could still be enabled via PW jack=true)"
+  fail "pw-jack missing from PATH"
 fi
 
 describe "fcitx5 configuration exists"

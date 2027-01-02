@@ -143,7 +143,7 @@ This is what the repo currently contains.
 * ALSA enabled
 * 32-bit ALSA enabled
 * Pulse compatibility
-* JACK enabled
+* Run JACK clients with `pw-jack <command>` to use PipeWire without a session-wide JACK library override.
 * WirePlumber enabled
 * RTKit enabled
 * earlyoom enabled

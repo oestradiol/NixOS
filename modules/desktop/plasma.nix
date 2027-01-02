@@ -6,6 +6,12 @@ in {
     # ── KDE Plasma 6 (Wayland-native) ────────────────────────────────
     services.desktopManager.plasma6.enable = true;
 
+    # System Stylix selects KDE/Breeze. Its Home Manager Qt target only
+    # supports qtct, so let Plasma handle Qt in user sessions.
+    home-manager.sharedModules = [
+      { stylix.targets.qt.enable = lib.mkDefault false; }
+    ];
+
     # Plasma 6 (and xdg.portal's location backend) auto-enables geoclue2 via
     # mkDefault. geoclue queries Wi-Fi BSSIDs against the Mozilla Location
     # Service — an identity beacon that none of our declared features use.

@@ -18,7 +18,12 @@ let
       [ "slub_debug=FZP" "page_poison=1" "slab_nomerge" "page_alloc.shuffle=1" "debugfs=off" ]
     && sys."vm.page-cluster" == 0 && sys."vm.watermark_scale_factor" == 125
     && sys."vm.watermark_boost_factor" == 0
-    && c.security.apparmor.enable
+    && c.security.apparmor.enable && !c.myOS.security.auditRules.enable
+    && c.services.pipewire.enable && !c.services.pipewire.jack.enable
+    && builtins.any (pkg: pkg.outPath == c.services.pipewire.package.jack.outPath)
+      c.environment.systemPackages
+    && c.qt.enable && c.qt.platformTheme == "kde" && c.qt.style == "breeze"
+    && all (home: !home.stylix.targets.qt.enable) (builtins.attrValues c.home-manager.users)
     && !c.myOS.security.secureBoot.enable && !c.myOS.security.tpm.enable
     && !(c.environment.sessionVariables ? ENABLE_GAMESCOPE_WSI)
     && !(c.programs.gamescope.env ? ENABLE_GAMESCOPE_WSI)
@@ -48,6 +53,7 @@ let
 in
 assert baseline p && baseline d;
 assert shared p && shared d;
+assert p.security.auditd.enable && !d.security.auditd.enable;
 assert gaming p false && gaming d true;
 assert p.boot.kernel.sysctl."vm.swappiness" == 180 && d.boot.kernel.sysctl."vm.swappiness" == 60;
 assert all (arg: has arg p.boot.kernelParams && !(has arg d.boot.kernelParams))
