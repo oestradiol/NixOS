@@ -60,7 +60,7 @@ else
 fi
 assert_eq "$(nix_eval 'fileSystems./.fsType')" '"tmpfs"' "tmpfs root present"
 
-describe "audit status: paranoid baseline audit + staged custom rules"
+describe "audit status: paranoid baseline audit and custom rules"
 as="$REPO_ROOT/docs/maps/AUDIT-STATUS.md"
 assert_file "$as"
 if grep -Fq "paranoid baseline keeps the Linux audit subsystem and \`auditd\`" "$REPO_ROOT/docs/pipeline/POST-STABILITY.md" \

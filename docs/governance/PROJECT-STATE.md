@@ -132,7 +132,7 @@ Current support boundary:
 
 ### Monitoring / integrity model
 - paranoid enables the Linux audit subsystem and `auditd`
-- repo custom audit rules exist but remain staged off by default due to a known nixpkgs compatibility issue
+- paranoid enables the repo audit rules. Daily keeps them off.
 - AppArmor currently means framework enablement plus D-Bus mediation baseline
 - custom repo-maintained AppArmor profiles are deferred
 - ClamAV and AIDE are present as monitoring/integrity layers
@@ -194,12 +194,11 @@ These are not current policy:
 - describing Tor Browser or Mullvad Browser as arkenfox-managed
 - describing daily Firefox as arkenfox-managed
 - enabling PAM-based profile-binding (superseded by account locking in `users.nix`)
-- treating repo custom audit rules as baseline when they are still staged off
 
 ## 8. What counts as post-stability work
 Examples of non-blocking work after the first stable baseline:
 - Secure Boot and TPM rollout
-- re-enabling repo custom audit rules after the upstream issue is fixed and revalidated
+- measuring audit log volume and event loss on the deployed workstation
 - custom AppArmor policy library
 - seccomp and Landlock wrapper work
 - guest-template refinement for VM classes

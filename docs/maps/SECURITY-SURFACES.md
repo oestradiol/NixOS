@@ -12,7 +12,7 @@ This file maps the current repo security model. It is not a proof document.
 - daily uses normal Firefox with repo-managed enterprise policies
 - paranoid Firefox uses a sandboxed wrapper plus vendored arkenfox baseline and repo overrides
 - AppArmor framework baseline is enabled
-- the Linux audit subsystem and `auditd` are enabled on paranoid
+- paranoid enables kernel auditing, `auditd` and custom rules. Logs may persist file paths and process arguments. Delete and permission rules target effective root in user sessions to limit routine activity logging.
 - VM tooling exists on paranoid for escalating higher-risk work out of same-kernel wrappers
 
 ### Claims the repo must not make
@@ -97,7 +97,6 @@ These remain intentionally outside the first stable baseline:
 - Secure Boot via Lanzaboote
 - TPM-bound unlock
 - self-owned WireGuard host path
-- repo custom audit rules
 - custom AppArmor profile library
 - wrapper seccomp
 - wrapper Landlock

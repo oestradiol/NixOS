@@ -51,7 +51,7 @@ in {
       enable = lib.mkOption {
         type = lib.types.bool;
         default = false;
-        description = "Load custom NixOS audit rules (separate from running auditd). Currently defaulted off due to AppArmor + audit-rules incompatibility on affected nixpkgs revisions (see docs/pipeline/POST-STABILITY.md). Re-enable only after validating on your target nixpkgs revision.";
+        description = "Load custom NixOS audit rules (separate from running auditd). Enabled by the paranoid profile. Events can include sensitive paths and process arguments.";
       };
     };
     lockRoot = lib.mkOption {
@@ -107,21 +107,23 @@ in {
 
         # Auth, network, and time changes
         "-w /var/log/lastlog -p wa -k logins"
-        "-w /var/run/utmp -p wa -k session"
+        "-w /run/utmp -p wa -k session"
         "-w /var/log/wtmp -p wa -k session"
         "-w /etc/hosts -p wa -k network_modifications"
-        "-w /etc/NetworkManager/system-connections/ -p wa -k network_modifications"
+        # A missing parent aborts auditctl -R. Watch the directory under
+        # /etc even on boots where NetworkManager has not created it yet.
+        "-w /etc/NetworkManager/ -p wa -k network_modifications"
         "-w /etc/wireguard/ -p wa -k network_modifications"
         "-a always,exit -F arch=b64 -S sethostname,setdomainname -k network_modifications"
         "-a always,exit -F arch=b32 -S sethostname,setdomainname -k network_modifications"
         "-a always,exit -F arch=b64 -S adjtimex,settimeofday,clock_settime -k time_change"
         "-a always,exit -F arch=b32 -S adjtimex,settimeofday,clock_settime -k time_change"
 
-        # File deletion and permission changes by real users
-        "-a always,exit -F arch=b64 -S unlink,unlinkat,rename,renameat,rmdir -F auid>=1000 -F auid!=unset -k delete"
-        "-a always,exit -F arch=b32 -S unlink,unlinkat,rename,renameat,rmdir -F auid>=1000 -F auid!=unset -k delete"
-        "-a always,exit -F arch=b64 -S chmod,fchmod,fchmodat,chown,fchown,fchownat,lchown,setxattr,lsetxattr,fsetxattr,removexattr,lremovexattr,fremovexattr -F auid>=1000 -F auid!=unset -k perm_mod"
-        "-a always,exit -F arch=b32 -S chmod,fchmod,fchmodat,chown,fchown,fchownat,lchown,setxattr,lsetxattr,fsetxattr,removexattr,lremovexattr,fremovexattr -F auid>=1000 -F auid!=unset -k perm_mod"
+        # Limit high-volume delete/permission events to root actions in user sessions.
+        "-a always,exit -F arch=b64 -F euid=0 -S unlink,unlinkat,rename,renameat,rmdir -F auid>=1000 -F auid!=unset -k delete"
+        "-a always,exit -F arch=b32 -F euid=0 -S unlink,unlinkat,rename,renameat,rmdir -F auid>=1000 -F auid!=unset -k delete"
+        "-a always,exit -F arch=b64 -F euid=0 -S chmod,fchmod,fchmodat,chown,fchown,fchownat,lchown,setxattr,lsetxattr,fsetxattr,removexattr,lremovexattr,fremovexattr -F auid>=1000 -F auid!=unset -k perm_mod"
+        "-a always,exit -F arch=b32 -F euid=0 -S chmod,fchmod,fchmodat,chown,fchown,fchownat,lchown,setxattr,lsetxattr,fsetxattr,removexattr,lremovexattr,fremovexattr -F auid>=1000 -F auid!=unset -k perm_mod"
       ];
     };
 
@@ -192,10 +194,5 @@ in {
     # Hardened memory allocator (off by default, staged)
     environment.memoryAllocator.provider =
       lib.mkIf sec.hardenedMemory.enable "graphene-hardened-light";
-
-    # Warn only when opting into the combination that needs validation.
-    warnings = lib.mkIf (sec.apparmor && sec.auditd && sec.auditRules.enable) [
-      "Custom audit rules and AppArmor are both enabled. Verify audit-rules-nixos.service on this nixpkgs revision as described in docs/pipeline/POST-STABILITY.md."
-    ];
   };
 }

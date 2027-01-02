@@ -51,7 +51,15 @@ fi
 
 describe "JACK compatibility path"
 if command -v pw-jack >/dev/null 2>&1; then
-  pass "PipeWire pw-jack wrapper present"
+  if (( EUID == 0 )) || [[ -z ${XDG_RUNTIME_DIR:-} ]]; then
+    skip "run the JACK test as the logged-in desktop user"
+  elif ! command -v python3 >/dev/null; then
+    skip "Python 3 needed for the JACK client test"
+  elif timeout 10 pw-jack python3 -I "${BASH_SOURCE%/*}/../lib/jack-client.py" "$(command -v pw-jack)"; then
+    pass "PipeWire JACK client opened, activated and closed"
+  else
+    fail "PipeWire JACK client test failed"
+  fi
 else
   fail "pw-jack missing from PATH"
 fi

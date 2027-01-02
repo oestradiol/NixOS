@@ -285,7 +285,7 @@ This is what the repo currently contains.
 * D-Bus AppArmor mediation when AppArmor enabled
 * audit subsystem on paranoid
 * `auditd` on paranoid
-* custom audit rules exist but staged off unless option enabled
+* custom audit rules on paranoid only by default
 * ClamAV installed
 * ClamAV updater enabled
 * daily ClamAV timer/service

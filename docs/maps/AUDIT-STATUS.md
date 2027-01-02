@@ -25,7 +25,7 @@ Canonical audit surface: what has been checked, what is only statically verified
 | daily Electron wrappers | deferred | source inspection | `modules/security/sandboxed-apps.nix` | The shared constructor exists. This module installs no apps pending crash resolution. Check any template-specific wrapper separately. |
 | staged self-owned WireGuard path | implemented | static review | `modules/security/wireguard.nix`, `modules/security/networking.nix`, `docs/pipeline/INSTALL-GUIDE.md`, `docs/pipeline/TEST-PLAN.md` | present in repo, off by default |
 | paranoid audit subsystem | implemented | static review | `modules/security/base.nix`, `profiles/paranoid.nix`, `docs/pipeline/TEST-PLAN.md`, `docs/pipeline/RECOVERY.md` | `security.audit` + `auditd` are baseline on paranoid |
-| repo custom audit rules | deferred | static review | `modules/security/base.nix`, `modules/core/options.nix`, `docs/pipeline/POST-STABILITY.md`, `docs/pipeline/TEST-PLAN.md` | intentionally defaulted off pending upstream fix and live revalidation |
+| repo custom audit rules | implemented | QEMU kernel test | `modules/security/base.nix`, `profiles/paranoid.nix`, `docs/pipeline/TEST-PLAN.md` | 28 rules loaded with and without optional paths. Verify deployed service and event loss after boot. |
 | AppArmor framework baseline | implemented+manual | static review | `modules/security/base.nix`, `docs/pipeline/TEST-PLAN.md`, `docs/pipeline/POST-STABILITY.md` | framework + D-Bus mediation only; no custom profile library yet |
 | ClamAV + AIDE monitoring path | implemented | static review | `modules/security/scanners.nix`, `docs/pipeline/TEST-PLAN.md`, `docs/pipeline/RECOVERY.md` | timers/services still need live validation |
 | Flatpak + Flathub + portals | implemented | static review | `modules/security/flatpak.nix`, `docs/pipeline/TEST-PLAN.md`, `docs/governance/PROJECT-STATE.md` | containment for relatively trusted GUI apps, not hostile-software guarantee |
@@ -36,7 +36,7 @@ Canonical audit surface: what has been checked, what is only statically verified
 - daily Firefox is configured through Firefox enterprise policies, not through the vendored arkenfox file
 - paranoid Firefox uses the vendored arkenfox baseline plus repo overrides inside the sandboxed wrapper
 - Tor Browser and Mullvad Browser are not rewritten into arkenfox-managed browsers; they keep their upstream privacy model and only receive local wrapper containment from this repo
-- the paranoid audit baseline means the Linux audit subsystem and `auditd`; repo custom audit rules are a separate staged surface and are currently off by default
+- paranoid enables kernel auditing, `auditd` and repo custom audit rules. Daily leaves them off.
 - Flatpak is treated here as a containment layer for relatively trusted GUI apps, not as the sandbox for hostile software
 - same-kernel wrappers are not described here as VM-equivalent isolation
 

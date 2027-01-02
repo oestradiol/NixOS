@@ -12,15 +12,10 @@ After the encrypted baseline is stable:
 - validate boot and recovery
 - then stage TPM-bound unlock only after Secure Boot is already understood and recoverable
 
-## 2. Repo custom audit rules
-Current state:
-- paranoid baseline keeps the Linux audit subsystem and `auditd`
-- repo custom audit rules remain off by default
-
-Post-stability work:
-- retest the upstream nixpkgs issue on your pinned revision
-- enable `myOS.security.auditRules.enable` only after the issue is fixed and proven on your machine
-- promote the rule set into baseline only after a clean real-machine validation pass
+## 2. Audit coverage
+Measure event loss, log rotation and free space under real paranoid workloads.
+Verify coverage of bind-mounted NetworkManager connections and NixOS-managed symlinks separately.
+A loaded watch does not prove that changes on another mount generate events.
 
 ## 3. Custom AppArmor policy library
 Current state:

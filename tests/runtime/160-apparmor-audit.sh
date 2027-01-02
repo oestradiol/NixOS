@@ -32,24 +32,32 @@ fi
 describe "auditd state per profile"
 if [[ "$profile" == "paranoid" ]]; then
   assert_service_active auditd.service
-  if command -v auditctl >/dev/null 2>&1; then
-    if [[ "$(id -u)" -eq 0 ]] || sudo -n true 2>/dev/null; then
-      if sudo -n auditctl -s 2>/dev/null | grep -qE 'enabled 1'; then
-        pass "auditctl -s: audit subsystem enabled"
-      else
-        fail "auditctl -s did not report 'enabled 1'"
-      fi
-    else
-      info "auditctl -s requires sudo"
-    fi
-  else
-    warn "auditctl not in PATH"
+  assert_service_active audit-rules-nixos.service
+  audit=(auditctl)
+  if (( EUID != 0 )); then
+    audit=(sudo -n auditctl)
   fi
-  # Repo custom audit rules are staged off → audit-rules-nixos.service may exist
-  # but should have empty or default rule set. The `audit-rules-nixos.service`
-  # unit is added by NixOS regardless; its state is acceptable either way.
-  if systemctl cat audit-rules-nixos.service >/dev/null 2>&1; then
-    info "audit-rules-nixos.service unit present"
+  if ! command -v auditctl >/dev/null; then
+    fail "auditctl missing"
+  elif (( EUID != 0 )) && ! sudo -n true 2>/dev/null; then
+    skip "run sudo -v before this test to verify the kernel rule list"
+  else
+    if status=$("${audit[@]}" -s) && grep -Eq '^enabled[[:space:]]+[12]$' <<<"$status"; then
+      pass "kernel auditing enabled"
+    else
+      fail "cannot confirm kernel auditing"
+    fi
+    if rules=$("${audit[@]}" -l); then
+      for key in setuid setgid kernel_modules mounts identity scope logins session network_modifications time_change delete perm_mod; do
+        if grep -Eq "(key=|-k )${key}([[:space:]]|$)" <<<"$rules"; then
+          pass "audit key loaded: $key"
+        else
+          fail "missing audit key: $key"
+        fi
+      done
+    else
+      fail "cannot list kernel audit rules"
+    fi
   fi
 else
   # daily: auditd explicitly off

@@ -33,10 +33,6 @@ wg_keys=$(nix_eval 'networking.wireguard.interfaces.__keys')
 wg_len=$(jq_cmd 'length // 0' <<<"$wg_keys")
 assert_eq "$wg_len" '0' "no wireguard interfaces active (paranoid)"
 
-describe "custom audit rules: staged off"
-assert_eq "$(nix_eval 'myOS.security.auditRules.enable')" 'false' "auditRules off (paranoid)"
-assert_eq "$(nix_eval_daily 'myOS.security.auditRules.enable')" 'false' "auditRules off (daily)"
-
 describe "PAM profile-binding: rejected/off"
 assert_eq "$(nix_eval 'myOS.security.pamProfileBinding.enable')" 'false' "PAM profile-binding off (paranoid)"
 assert_eq "$(nix_eval_daily 'myOS.security.pamProfileBinding.enable')" 'false' "PAM profile-binding off (daily)"

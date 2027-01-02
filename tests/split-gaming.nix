@@ -18,7 +18,8 @@ let
       [ "slub_debug=FZP" "page_poison=1" "slab_nomerge" "page_alloc.shuffle=1" "debugfs=off" ]
     && sys."vm.page-cluster" == 0 && sys."vm.watermark_scale_factor" == 125
     && sys."vm.watermark_boost_factor" == 0
-    && c.security.apparmor.enable && !c.myOS.security.auditRules.enable
+    && c.security.apparmor.enable
+    && builtins.match ".*apparmor,.*bpf.*" (builtins.concatStringsSep "," c.security.lsm) != null
     && c.services.pipewire.enable && !c.services.pipewire.jack.enable
     && builtins.any (pkg: pkg.outPath == c.services.pipewire.package.jack.outPath)
       c.environment.systemPackages
@@ -54,6 +55,11 @@ in
 assert baseline p && baseline d;
 assert shared p && shared d;
 assert p.security.auditd.enable && !d.security.auditd.enable;
+assert p.myOS.security.auditRules.enable && !d.myOS.security.auditRules.enable;
+assert p.systemd.services ? audit-rules-nixos && d.security.audit.rules == [];
+assert all (key: builtins.any (rule: builtins.match ".* -k ${key}" rule != null)
+  p.security.audit.rules) [ "setuid" "setgid" "kernel_modules" "mounts" "identity"
+  "scope" "logins" "session" "network_modifications" "time_change" "delete" "perm_mod" ];
 assert gaming p false && gaming d true;
 assert p.boot.kernel.sysctl."vm.swappiness" == 180 && d.boot.kernel.sysctl."vm.swappiness" == 60;
 assert all (arg: has arg p.boot.kernelParams && !(has arg d.boot.kernelParams))

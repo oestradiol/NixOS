@@ -154,7 +154,8 @@ Use this checklist to validate your installation. Mark items as you complete the
 - [ ] browser wrappers work with the current minimal `/etc` allowlist
 - [ ] notifications and portal/file chooser behavior are tested where relevant
 - [ ] Signal Flatpak launches on paranoid if Signal remains part of the paranoid baseline
-- [ ] `auditctl -s` shows the Linux audit subsystem active on paranoid
+- [ ] On paranoid run `sudo -v` then `bash tests/runtime/160-apparmor-audit.sh`. Require active auditd, active audit-rules-nixos, enabled kernel audit and all rule keys. Check `sudo auditctl -s` for lost events under load. Keep raw logs private.
+- [ ] In a logged-in user session with Python 3 run `bash tests/runtime/080-audio-input.sh`. Require a JACK connection and positive sample rate. Test actual devices and voice separately. Use `pw-jack <command>` for JACK applications that need PipeWire.
 - [ ] `aa-status` shows AppArmor active after reboot
 - [ ] no unexpected AppArmor denial loop blocks login or wrapped-browser launch
 
@@ -221,7 +222,6 @@ Only after the baseline system is already stable:
 
 ## 16. Explicit deferred validation
 These are not required to call the first stable baseline complete:
-- [ ] repo custom audit rules re-enabled and validated
 - [ ] custom AppArmor profile library
 - [ ] wrapper seccomp
 - [ ] wrapper Landlock

@@ -43,10 +43,11 @@ Check:
 - `aa-status`
 - `systemctl status auditd`
 - `journalctl -u auditd -b`
-
-If you explicitly enabled repo custom audit rules later, also check:
+- `sudo auditctl -l`
 - `systemctl status audit-rules-nixos.service`
 - `journalctl -u audit-rules-nixos.service -b`
+
+If custom rules fail, boot the last working generation. To isolate the rules, set `myOS.security.auditRules.enable = false;` on the host and rebuild. Keep AppArmor and auditd enabled. Existing logs persist.
 
 ## 7. Staged self-owned WireGuard does not connect
 Use this only if you explicitly enabled the staged self-owned WireGuard path.

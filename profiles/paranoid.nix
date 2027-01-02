@@ -46,6 +46,7 @@
     swappiness = 180;
     apparmor = true;
     auditd = true;
+    auditRules.enable = lib.mkDefault (config.myOS.profile == "paranoid");
     lockRoot = true;
     ptraceScope = 2;
 

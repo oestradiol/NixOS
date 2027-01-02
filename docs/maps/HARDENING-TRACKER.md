@@ -157,7 +157,7 @@ Status values:
 | `sops-nix` | absent | not chosen | none | agenix chosen instead |
 | audit subsystem + `auditd` on paranoid | baseline | keep | `modules/security/base.nix`, `profiles/paranoid.nix` | visibility layer on hardened profile |
 | `auditd` on daily | daily-softened | keep off | `profiles/daily.nix` | lower noise/overhead |
-| repo custom audit rules | staged | keep off until validated | `modules/security/base.nix`, `docs/pipeline/POST-STABILITY.md` | upstream compatibility issue / needs revalidation |
+| repo custom audit rules | baseline | paranoid only | `modules/security/base.nix`, `docs/pipeline/TEST-PLAN.md` | monitor sensitive logs and event loss |
 | AIDE | baseline | keep | `modules/security/scanners.nix` | integrity monitoring |
 | ClamAV | baseline | keep | `modules/security/scanners.nix` | malware scanning / hygiene layer |
 | AppArmor framework enablement | baseline | keep | `modules/security/base.nix` | useful baseline despite NixOS limitations |

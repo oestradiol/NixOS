@@ -51,7 +51,7 @@ claim "agenix enablement" "baseline"
 claim "actual age secrets payloads" "staged"
 claim "audit subsystem + \`auditd\` on paranoid" "baseline"
 claim "\`auditd\` on daily" "daily-softened"
-claim "repo custom audit rules" "staged"
+claim "repo custom audit rules" "baseline"
 claim "AIDE" "baseline"
 claim "ClamAV" "baseline"
 claim "AppArmor framework enablement" "baseline"
@@ -65,7 +65,6 @@ stage_attrs=(
   'myOS.security.secureBoot.enable'
   'myOS.security.tpm.enable'
   'myOS.security.wireguardMullvad.enable'
-  'myOS.security.auditRules.enable'
   'myOS.security.hardenedMemory.enable'
   'myOS.security.pamProfileBinding.enable'
   'myOS.security.kernelHardening.oopsPanic'

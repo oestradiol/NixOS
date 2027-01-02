@@ -104,7 +104,7 @@ The install script discovers `hashedPasswordFile` paths and prompts for password
 **Paranoid profile:**
 - `sandbox.apps = false`, `sandbox.browsers = true`, `sandbox.vms = true`
 - `safe-firefox` with arkenfox baseline + wrapper
-- Audit subsystem, AppArmor framework
+- AppArmor framework and, on paranoid, kernel auditing with custom rules
 - VM tooling for escalation path
 
 **Both profiles:**
@@ -118,7 +118,6 @@ These require explicit enable after stable baseline:
 - Secure Boot via Lanzaboote
 - TPM-bound unlock
 - Self-owned WireGuard path (requires pinned `IP:port` endpoint)
-- Custom audit rules
 - Custom AppArmor profile library
 
 ### 9. Red Flags Before Installing
